@@ -2,7 +2,7 @@
 
 **A local-first personal AI assistant, derived from Open Ultron and customised for BRUNO AERO.**
 
-The project is being developed in stages. The first runnable version provides a lightweight FastAPI backend, streamed Ollama chat, a browser interface, and a Windows launcher.
+The project is being developed in stages. The first runnable version provides a FastAPI backend, an Ollama-based agent loop, a browser interface, and a Windows launcher.
 
 ## Run it
 
@@ -39,9 +39,9 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 1. Import and preserve the complete OpenUltron source tree and its capabilities.
 2. Benchmark the upstream app and this core on the target laptop.
-3. Add genuinely local speech recognition and speech synthesis as optional modules.
+3. Improve speech quality, latency and optional GPU acceleration.
 4. Expand the tool and skill ecosystem with explicit permission and approval gates.
-5. Integrate safe, read-only browser and desktop capabilities before any write-capable automation.
+5. Integrate safe, read-only browser automation and carefully scoped desktop workflows before any write-capable automation.
 6. Profile and optimise each subsystem without silently removing features.
 
 ## Performance discipline
