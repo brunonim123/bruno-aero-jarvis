@@ -41,6 +41,13 @@ uv run python scripts/benchmark.py
 
 Run the same benchmark before and after changes. The first run includes model loading; later runs benefit from the keep-alive setting.
 
+## Voice and memory
+
+- Voice input uses the browser speech-recognition feature when available (Chrome/Edge support varies by platform and permissions).
+- Voice replies can be toggled in the interface and use the browser speech engine.
+- Use **Save a memory** to store a note explicitly. Notes are stored on this PC under `%LOCALAPPDATA%\\BRUNO AERO\\JARVIS\\memory.json` on Windows and are included in future prompts as reference data. Use **Manage memories** to delete notes.
+- Conversation history is stored in this browser only. Use **Clear local history** to remove it or **Export conversation** to save a text copy.
+
 ## API
 
 - `GET /api/health` — Ollama availability and installed models
