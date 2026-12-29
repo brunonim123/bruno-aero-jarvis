@@ -18,6 +18,7 @@ dependencies = [
   "python-multipart>=0.0.9,<1",
   "pypdf>=5,<7",
   "psutil>=5.9,<8",
+  "nvidia-ml-py>=12.560",
   "faster-whisper>=1.1,<2",
   "av>=11,<19",
   "pyttsx3>=2.90; sys_platform == 'win32'",
