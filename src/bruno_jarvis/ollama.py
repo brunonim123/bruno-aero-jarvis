@@ -125,7 +125,7 @@ class OllamaClient:
 
         # Route simple typing requests deterministically; never let the model fake completion.
         type_match = re.match(
-            r"^(?:(?:can you|can u|could you|could u|please)\\s+)?(?:type|write)\\s+(.+?)\\s*$",
+            r"^(?:(?:can you|can u|could you|could u|please)\s+)?(?:type|write)\s+(.+?)\s*$",
             last_user.strip(),
             re.IGNORECASE,
         )
