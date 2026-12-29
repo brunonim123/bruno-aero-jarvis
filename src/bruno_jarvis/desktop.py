@@ -13,6 +13,7 @@ ALLOWED_APPS = {
     "notepad": "notepad.exe",
     "paint": "mspaint.exe",
     "task_manager": "taskmgr.exe",
+    "settings": "ms-settings:",
 }
 
 
