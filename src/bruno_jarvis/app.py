@@ -1,0 +1,95 @@
+"""FastAPI application for the local JARVIS interface."""
+
+from __future__ import annotations
+
+import json
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+
+from .config import settings
+from .models import ChatRequest
+from .ollama import OllamaClient, OllamaError
+
+WEB_DIR = Path(__file__).resolve().parents[2] / "web"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    client = OllamaClient(settings)
+    app.state.ollama = client
+    yield
+    await client.close()
+
+
+app = FastAPI(
+    title="BRUNO AERO JARVIS",
+    version="0.1.0",
+    description="Local-first assistant interface for Ollama.",
+    lifespan=lifespan,
+)
+app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
+
+
+@app.get("/", include_in_schema=False)
+async def index():
+    return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/api/health")
+async def health():
+    return await app.state.ollama.health()
+
+
+@app.get("/api/config")
+async def public_config():
+    return {"model": settings.model, "num_ctx": settings.num_ctx}
+
+
+@app.post("/api/chat")
+async def chat(request: ChatRequest):
+    try:
+        result = await app.state.ollama.chat(
+            [message.model_dump() for message in request.messages],
+            request.model,
+            request.temperature,
+            request.num_predict,
+        )
+        return {
+            "message": result.get("message", {}),
+            "done": result.get("done", True),
+            "total_duration": result.get("total_duration"),
+            "eval_count": result.get("eval_count"),
+            "eval_duration": result.get("eval_duration"),
+        }
+    except OllamaError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/chat/stream")
+async def chat_stream(request: ChatRequest):
+    async def events():
+        try:
+            async for item in app.state.ollama.stream(
+                [message.model_dump() for message in request.messages],
+                request.model,
+                request.temperature,
+                request.num_predict,
+            ):
+                yield f"data: {json.dumps(item, separators=(',', ':'))}\n\n"
+            yield "data: [DONE]\n\n"
+        except OllamaError as exc:
+            yield f"event: error\ndata: {json.dumps({'error': str(exc)})}\n\n"
+
+    return StreamingResponse(
+        events(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
+        },
+    )
