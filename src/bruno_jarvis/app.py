@@ -6,10 +6,12 @@ import json
 import asyncio
 from typing import Any
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from starlette.background import BackgroundTask
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
+from fastapi import Request
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
@@ -77,6 +79,21 @@ app = FastAPI(
     description="Local-first assistant interface for Ollama.",
     lifespan=lifespan,
 )
+
+@app.middleware("http")
+async def local_origin_guard(request: Request, call_next):
+    allowed_hosts = {"127.0.0.1", "localhost"}
+    host = (request.headers.get("host") or "").split(":")[0].strip("[]").lower()
+    if host not in allowed_hosts:
+        return JSONResponse(status_code=400, content={"detail": "JARVIS accepts local requests only."})
+    origin = request.headers.get("origin")
+    if origin and urlsplit(origin).hostname not in allowed_hosts:
+        return JSONResponse(status_code=403, content={"detail": "Cross-origin requests are blocked."})
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        return JSONResponse(status_code=403, content={"detail": "Cross-site requests are blocked."})
+    return await call_next(request)
+
+
 app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
 
 
