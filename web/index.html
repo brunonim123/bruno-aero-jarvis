@@ -83,6 +83,6 @@ async function syncPilot(){try{const r=await fetch('/api/pilot/status');if(!r.ok
 $('#pilotArm').addEventListener('click',()=>setPilot(true));
 $('#pilotStop').addEventListener('click',()=>{controller?.abort();setPilot(false)});
 window.addEventListener('pagehide',()=>{if(pilotArmed)navigator.sendBeacon('/api/pilot/disarm')});
-setVoiceButton();loadHistory();check();syncPilot();setInterval(check,20000);
+setVoiceButton();loadHistory();check();syncPilot();setInterval(()=>{check();syncPilot()},20000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/assets/sw.js').catch(()=>{}));}
 </script></body></html>
