@@ -30,7 +30,7 @@ def _messages_with_memory(request: ChatRequest) -> list[dict[str, str]]:
         if system:
             system["content"] += "\n\n" + memory_context
         else:
-            messages.insert(0, {"role": "system", "content": memory_context})
+            messages.insert(0, {"role": "system", "content": settings.system_prompt + "\n\n" + memory_context})
     return messages
 
 
