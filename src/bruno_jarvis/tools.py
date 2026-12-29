@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .skills import list_skills, load_skill
+from .documents import search_documents
 
 _ALLOWED_BINOPS = {
     ast.Add: operator.add,
@@ -127,6 +128,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "search_documents",
+            "description": "Search text from documents the user explicitly uploaded into the local JARVIS library.",
+            "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "list_skills",
             "description": "List the installed read-only JARVIS skills.",
             "parameters": {"type": "object", "properties": {}},
@@ -164,6 +173,11 @@ def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
         if not isinstance(query, str):
             raise ValueError("query must be text.")
         return search_web(query)
+    if name == "search_documents":
+        query = arguments.get("query")
+        if not isinstance(query, str):
+            raise ValueError("query must be text.")
+        return search_documents(query)
     if name == "list_skills":
         return {"skills": list_skills()}
     if name == "load_skill":
