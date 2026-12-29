@@ -181,6 +181,23 @@ def click_element(element_id: int) -> dict[str, Any]:
     return result
 
 
+def move(x: int, y: int) -> dict[str, Any]:
+    """Move the pointer to a coordinate in the latest screenshot; never clicks."""
+    _require_armed()
+    pyautogui = _pyautogui()
+    screen_w, screen_h = _LAST_SCREEN_SIZE
+    image_w, image_h = _LAST_IMAGE_SIZE
+    if not screen_w or not image_w:
+        raise RuntimeError("Capture a fresh screenshot before moving the pointer.")
+    if type(x) is not int or type(y) is not int or not (0 <= x < image_w and 0 <= y < image_h):
+        raise ValueError("Mouse coordinates are outside the latest screenshot.")
+    px = round(x * screen_w / image_w)
+    py = round(y * screen_h / image_h)
+    _record_action(f"Moved pointer to ({x}, {y})")
+    pyautogui.moveTo(px, py, duration=0.12)
+    return {"moved": True, "x": x, "y": y}
+
+
 def click(x: int, y: int) -> dict[str, Any]:
     _require_armed()
     pyautogui = _pyautogui()
