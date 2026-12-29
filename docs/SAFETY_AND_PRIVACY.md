@@ -23,3 +23,7 @@ Image input is limited to one PNG, JPEG or WebP image up to 5 MB per message. Im
 Tool activity is recorded locally using only timestamps, tool names and success/error outcomes. Tool arguments and returned content are not written to the activity log.
 
 Desktop actions are limited to a fixed list of Windows applications and public HTTPS website navigation. The agent cannot execute arbitrary shell commands, select executable paths, or navigate to local/private IP addresses through the website tool. These actions should only be used when the user explicitly requests them.
+
+## Voice privacy
+
+Audio recorded for local speech recognition is sent only to the local JARVIS API and processed with Faster-Whisper on this computer. The first use downloads the selected model from its model host; the recording itself is not uploaded to that host. Windows SAPI speech synthesis is performed locally. If the browser speech fallback is used, its audio handling is controlled by the browser and may involve the browser provider.
