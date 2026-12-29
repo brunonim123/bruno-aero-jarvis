@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import asyncio
 import re
+from urllib.parse import quote
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -123,42 +124,90 @@ class OllamaClient:
             yield {"message": {"content": "Online. Standing by."}, "done": True}
             return
 
-        # Route simple typing requests deterministically; never let the model fake completion.
-        type_match = re.match(
-            r"^(?:(?:can you|can u|could you|could u|please)\s+)?(?:type|write)\s+(.+?)(?:\s+in\s+(?:the\s+)?chat\s*gpt)?\s*$",
-            last_user.strip(),
-            re.IGNORECASE,
+        # Open image-search results in a browser; do not mistake "an image" for a domain.
+        image_match = re.match(
+            r"^(?:please\s+)?(?:open|show|find|search for)\s+(?:an?\s+)?images?\s+(?:of|for)\s+(.+)$",
+            normalised,
         )
-        if type_match:
-            text_to_type = type_match.group(1).strip().strip("\\\"'")
-            if not text_to_type:
-                yield {"message": {"content": "Tell me exactly what text to type."}, "done": True}
-                return
-            if not pilot_mode:
-                yield {"message": {"content": "I can type that, but AI Pilot is disarmed. Arm AI Pilot and click the text field you want to use, then ask me to type it."}, "done": True}
-                return
-            yield {"status": "Checking the active desktop and focused field"}
+        if image_match:
+            query = image_match.group(1).strip()
+            url = "https://www.bing.com/images/search?q=" + quote(query)
+            yield {"status": f"Opening image results for {query}"}
             try:
-                shot = await asyncio.to_thread(execute_tool, "pilot_screenshot", {})
-                yield {"pilot_screen": {"image_base64": shot["image_base64"]}}
-                result = await asyncio.to_thread(execute_tool, "pilot_type", {"text": text_to_type})
-                verify = await asyncio.to_thread(execute_tool, "pilot_screenshot", {})
-                yield {"pilot_screen": {"image_base64": verify["image_base64"]}}
-                yield {"message": {"content": f"Sent {result.get('typed_characters', len(text_to_type))} characters to the focused field. Check the screen preview to confirm they appeared in the intended place."}, "done": True}
+                result = await asyncio.to_thread(execute_tool, "open_website", {"url": url})
+                reply = f"Opened image search results for {query}." if result.get("opened") else f"I couldn't confirm image results opened for {query}."
             except Exception as exc:
-                yield {"message": {"content": f"I couldn't type that: {exc}. Click the intended text field first, then try again."}, "done": True}
+                reply = f"I couldn't open image results: {exc}"
+            yield {"message": {"content": reply}, "done": True}
             return
 
-        # Resolve ordinary site names generically instead of maintaining a fixed site list.
-        launch_match = re.search(r"\b(?:can you|can u|could you|could u|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?([a-z0-9][a-z0-9.-]{0,60})\b", normalised)
-        if launch_match:
-            target = launch_match.group(1).lower().strip(".")
-            if target in {"settings", "windows-settings"}:
+        # Treat explicit two-step requests as one bounded desktop task.
+        sequence_match = re.match(
+            r"^(?:please\s+)?(?:open|launch|go to)\s+(.+?)\s+then\s+(?:type|write)\s+(.+)$",
+            last_user.strip(), re.IGNORECASE,
+        )
+        chat_search_match = re.match(
+            r"^(?:please\s+)?(?:search(?:\s+up)?|look up)\s+(.+?)\s+on\s+chat\s*gpt$",
+            last_user.strip(), re.IGNORECASE,
+        )
+        if chat_search_match:
+            sequence_target, sequence_text = "chatgpt", chat_search_match.group(1).strip()
+        elif sequence_match:
+            sequence_target, sequence_text = sequence_match.group(1).strip(), sequence_match.group(2).strip()
+        else:
+            sequence_target = sequence_text = ""
+
+        if sequence_target:
+            target_key = re.sub(r"\s+", "", sequence_target.lower())
+            aliases = {
+                "chatgpt": "https://chatgpt.com/", "chatgpt.com": "https://chatgpt.com/",
+                "github": "https://github.com/", "google": "https://www.google.com/",
+                "youtube": "https://www.youtube.com/", "twitch": "https://www.twitch.tv/",
+            }
+            url = aliases.get(target_key)
+            if not url and re.fullmatch(r"[a-z0-9.-]{2,80}", target_key):
+                url = "https://" + (target_key if "." in target_key else target_key + ".com") + "/"
+            if not url:
+                yield {"message": {"content": f"I couldn't identify the website '{sequence_target}' safely."}, "done": True}
+                return
+            try:
+                opened = await asyncio.to_thread(execute_tool, "open_website", {"url": url})
+                if not opened.get("opened"):
+                    yield {"message": {"content": f"I couldn't confirm {sequence_target} opened, so I stopped before typing."}, "done": True}
+                    return
+            except Exception as exc:
+                yield {"message": {"content": f"I couldn't open {sequence_target}: {exc}"}, "done": True}
+                return
+            if not pilot_mode:
+                yield {"message": {"content": f"Opened {sequence_target}. To type the requested text, arm AI Pilot so I can inspect the page and click the correct field."}, "done": True}
+                return
+            yield {"status": f"Opened {sequence_target}; waiting for the page to load"}
+            await asyncio.sleep(2.5)
+            for index in range(len(working) - 1, -1, -1):
+                if working[index].get("role") == "user":
+                    working[index]["content"] = (
+                        f"The user asked to open {sequence_target} and type this exact text: {sequence_text!r}. "
+                        "Inspect the current screenshot, click the appropriate ordinary text/composer/search field, "
+                        "type the exact text, then stop. Do not press Enter, submit, send, or publish it."
+                    )
+                    break
+
+        # Resolve only complete, single-site open commands.
+        launch_match = re.match(
+            r"^(?:please\s+)?(?:open|launch|go to)\s+(?:the\s+)?([a-z0-9][a-z0-9 .-]{0,60})$",
+            normalised,
+        )
+        if launch_match and not sequence_target:
+            target = launch_match.group(1).strip().lower()
+            aliases = {"chat gpt": "chatgpt.com", "chatgpt": "chatgpt.com",
+                       "github": "github.com", "youtube": "youtube.com",
+                       "twitch": "twitch.tv", "google": "google.com"}
+            target = aliases.get(target, target)
+            if target in {"settings", "windows settings"}:
                 tool, args, label = "open_application", {"app_name": "settings"}, "Windows Settings"
-            elif "." in target:
-                tool, args, label = "open_website", {"url": "https://" + target}, target
-            elif re.fullmatch(r"[a-z0-9-]{2,40}", target):
-                tool, args, label = "open_website", {"url": "https://" + target + ".com"}, target
+            elif re.fullmatch(r"[a-z0-9.-]+(?:\.[a-z]{2,})?", target):
+                domain = target if "." in target else target + ".com"
+                tool, args, label = "open_website", {"url": "https://" + domain}, domain
             else:
                 tool = args = label = None
             if tool:
@@ -255,7 +304,7 @@ class OllamaClient:
                 if content:
                     yield {"message": {"content": content}, "done": True}
                 else:
-                    yield {"message": {"content": "I'm ready. Give me a task or ask me a question."}, "done": True}
+                    yield {"message": {"content": "I could not determine a completed action from that response. Please rephrase the task or check the screen preview."}, "done": True}
                 return
             working.append({
                 "role": "assistant",
@@ -319,7 +368,7 @@ class OllamaClient:
                         emitted_final_text = True
                         yield item
             if not emitted_final_text:
-                yield {"message": {"content": "Task processed. What would you like me to do next?"}, "done": True}
+                yield {"message": {"content": "I reached the end of my action steps without a final confirmation. Check the screen preview; I will not claim the task succeeded."}, "done": True}
         except httpx.HTTPError as exc:
             raise OllamaError(f"Ollama final response failed: {exc}") from exc
 
