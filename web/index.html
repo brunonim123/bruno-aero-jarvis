@@ -45,7 +45,7 @@ footer{margin-top:18px}
 </section></main><footer>BRUNO AERO // PRIVATE LOCAL SESSION // LOCAL OLLAMA INFERENCE</footer></div>
 <script>
 const $=s=>document.querySelector(s),messagesEl=$('#messages'),input=$('#prompt'),send=$('#send'),stop=$('#stop'),modelSelect=$('#model');
-const STORE='bruno-aero-jarvis-chat-v1',VOICE='bruno-aero-jarvis-voice-v1';let history=[],pendingImages=[],busy=false,controller=null,activeAudio=null,activeAudioUrl=null,pilotArmed=false,voiceReplies=true,recognition=null,wakeListening=false,wakePendingUntil=0,restartWakeTimer=null;
+const STORE='bruno-aero-jarvis-chat-v1',VOICE='bruno-aero-jarvis-voice-v1';let history=[],pendingImages=[],busy=false,controller=null,activeAudio=null,activeAudioUrl=null,pilotArmed=false,voiceReplies=true,wakeListening=false,wakePendingUntil=0;
 function save(){try{localStorage.setItem(STORE,JSON.stringify(history.slice(-80).map(m=>({role:m.role,content:m.content}))))}catch(e){$('#runtime').textContent='Browser storage is unavailable.'}}
 function render(role,text){$('#empty')?.remove();const box=document.createElement('article');box.className='msg '+role;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('div');body.className='body';body.textContent=text;box.append(who,body);messagesEl.append(box);messagesEl.scrollTop=messagesEl.scrollHeight;return body}
 function loadHistory(){try{const parsed=JSON.parse(localStorage.getItem(STORE)||'[]');if(Array.isArray(parsed)){history=parsed.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').slice(-80);for(const m of history)render(m.role,m.content)}}catch{history=[]}}
@@ -53,7 +53,7 @@ function setBusy(v){busy=v;send.disabled=v;stop.disabled=!v;send.textContent=v?'
 function setVoiceButton(){$('#voiceToggle').textContent=wakeListening?'■ Stop always-on listening':'◉ Start always-on JARVIS';$('#voiceToggle').classList.toggle('active',wakeListening);$('#mic').disabled=true;$('#mic').textContent='🎙 Wake word: '+(wakeListening?'ON':'OFF')}
 async function speak(text){if(!voiceReplies)return;const clean=String(text||'').trim();if(!clean)return;if('speechSynthesis'in window){speechSynthesis.cancel();activeAudio?.pause();activeAudio=null;if(activeAudioUrl){URL.revokeObjectURL(activeAudioUrl);activeAudioUrl=null}const voices=speechSynthesis.getVoices();const british=voices.filter(v=>/^en-GB/i.test(v.lang));const voice=british.find(v=>/natural|online/i.test(v.name))||british.find(v=>/microsoft|google/i.test(v.name))||british[0];if(voice){const utterance=new SpeechSynthesisUtterance(clean);utterance.voice=voice;utterance.lang='en-GB';utterance.rate=0.96;utterance.pitch=0.88;utterance.volume=1;speechSynthesis.speak(utterance);$('#voiceInfo').textContent='Voice active · '+voice.name;return}}try{const r=await fetch('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:clean.slice(0,3000)})});if(!r.ok)throw Error('Local voice unavailable');const blob=await r.blob(),url=URL.createObjectURL(blob);activeAudioUrl=url;activeAudio=new Audio(url);activeAudio.onended=()=>{URL.revokeObjectURL(url);activeAudioUrl=null};await activeAudio.play();$('#voiceInfo').textContent='Windows voice active'}catch(e){$('#voiceInfo').textContent='No speech voice is available in this browser or Windows.'}}
 async function check(){try{const r=await fetch('/api/health');const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ollama unavailable');$('#dot').classList.add('on');$('#status').textContent='LOCAL CORE ONLINE';$('#subtitle').textContent='Connected · '+d.configured_model;$('#runtime').textContent='Ollama online · '+d.installed_models.length+' model(s) installed';$('#modelLabel').textContent='MODEL '+d.configured_model.toUpperCase();const sr=await fetch('/api/system');if(sr.ok){const sys=await sr.json();const gpu=sys.gpu_name?sys.gpu_name+' · VRAM '+sys.gpu_vram_used_percent+'% · GPU '+sys.gpu_utilization_percent+'%':'GPU telemetry unavailable';$('#systemStats').textContent='CPU '+sys.cpu_load_percent+'% · RAM '+sys.memory_used_percent+'% · '+gpu}const mr=await fetch('/api/models');if(mr.ok){const md=await mr.json(),selected=modelSelect.value;modelSelect.replaceChildren();for(const name of md.models){const op=document.createElement('option');op.value=name;op.textContent=name;modelSelect.append(op)}if(md.models.includes(selected))modelSelect.value=selected;else if(md.models.includes(md.default))modelSelect.value=md.default}}catch(e){$('#dot').classList.remove('on');$('#status').textContent='LOCAL CORE OFFLINE';$('#subtitle').textContent='Start Ollama to connect your local AI model.';$('#runtime').textContent='Ollama is not responding at 127.0.0.1:11434';$('#modelLabel').textContent='MODEL OFFLINE'}}
-async function submit(){if(busy)return;const text=input.value.trim();if(!text)return;history.push({role:'user',content:text,...(pendingImages.length?{images:pendingImages}: {})});render('user',text+(pendingImages.length?' [image attached]':''));input.value='';save();setBusy(true);controller=new AbortController();const out=render('assistant');let answer='';const requestMessages=history.map(m=>({...m}));pendingImages=[];$('#imageLabel').textContent='';try{const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:requestMessages,model:modelSelect.value||null,pilot_mode:pilotArmed}),signal:controller.signal});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.detail||'Request failed: '+r.status)}const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const chunks=buffer.split('\n\n');buffer=chunks.pop()||'';for(const chunk of chunks){const lines=chunk.split('\n');const dataLine=lines.find(x=>x.startsWith('data: '));if(!dataLine)continue;const raw=dataLine.slice(6);if(raw==='[DONE]')continue;let item;try{item=JSON.parse(raw)}catch{continue}const errorEvent=lines.some(x=>x.trim()==='event: error');if(errorEvent||item.error)throw Error(item.error||'The local AI request failed.');if(item.status){$('#subtitle').textContent=item.status}if(item.pilot_screen?.image_base64){$('#pilotPreview').src='data:image/jpeg;base64,'+item.pilot_screen.image_base64;$('#pilotPreview').style.display='block';$('#pilotPreviewLabel').textContent='Live local screen · visible only in this interface'}if(item.message?.content){answer+=item.message.content;out.textContent=answer;messagesEl.scrollTop=messagesEl.scrollHeight}}}if(answer){history.push({role:'assistant',content:answer});save();speak(answer);$('#subtitle').textContent='Connected · '+(modelSelect.value||'local model')}else if(!answer)out.textContent='No response returned.'}catch(e){if(e.name==='AbortError'){out.textContent=answer?answer+'\n\n[Generation stopped.]':'[Generation stopped.]';if(answer){history.push({role:'assistant',content:answer});save()}}else{out.textContent='Connection error: '+e.message;out.classList.add('error');history.pop();save()}}finally{controller=null;setBusy(false);input.focus()}}
+async function submit(){if(busy)return;const text=input.value.trim();if(!text)return;history.push({role:'user',content:text,...(pendingImages.length?{images:pendingImages}: {})});render('user',text+(pendingImages.length?' [image attached]':''));input.value='';save();setBusy(true);controller=new AbortController();const out=render('assistant');let answer='';const requestMessages=history.map(m=>({...m}));pendingImages=[];$('#imageLabel').textContent='';try{const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:requestMessages,model:modelSelect.value||null,pilot_mode:pilotArmed}),signal:controller.signal});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.detail||'Request failed: '+r.status)}const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const chunks=buffer.split('\n\n');buffer=chunks.pop()||'';for(const chunk of chunks){const lines=chunk.split('\n');const dataLine=lines.find(x=>x.startsWith('data: '));if(!dataLine)continue;const raw=dataLine.slice(6);if(raw==='[DONE]')continue;let item;try{item=JSON.parse(raw)}catch{continue}const errorEvent=lines.some(x=>x.trim()==='event: error');if(errorEvent||item.error)throw Error(item.error||'The local AI request failed.');if(item.status){$('#subtitle').textContent=item.status}if(item.pilot_screen?.image_base64){$('#pilotPreview').src='data:image/jpeg;base64,'+item.pilot_screen.image_base64;$('#pilotPreview').style.display='block';$('#pilotPreviewLabel').textContent='Live local screen · visible only in this interface'}if(item.message?.content){answer+=item.message.content;out.textContent=answer;messagesEl.scrollTop=messagesEl.scrollHeight}}}if(answer){history.push({role:'assistant',content:answer});save();speak(answer);$('#subtitle').textContent='Connected · '+(modelSelect.value||'local model')}else if(!answer)out.textContent='No response returned.'}catch(e){if(e.name==='AbortError'){out.textContent=answer?answer+'\n\n[Generation stopped.]':'[Generation stopped.]';if(answer){history.push({role:'assistant',content:answer});save()}}else{out.textContent='Connection error: '+e.message;out.classList.add('error');history.pop();save()}}finally{controller=null;setBusy(false);input.focus();if(wakePendingCommand){const queued=wakePendingCommand;wakePendingCommand='';dispatchWakeCommand(queued)}}}
 
 $('#attach').addEventListener('click',()=>$('#imageFile').click());
 $('#imageFile').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)){alert('Choose a PNG, JPEG or WebP image.');return}if(file.size>5*1024*1024){alert('Images must be 5 MB or smaller.');return}const reader=new FileReader();reader.onload=()=>{const data=String(reader.result||'');const encoded=data.split(',')[1];if(!encoded){alert('Could not read that image.');return}pendingImages=[encoded];$('#imageLabel').textContent='1 image ready';const vision=[...modelSelect.options].find(o=>/vl|vision/i.test(o.value));if(vision){modelSelect.value=vision.value;$('#subtitle').textContent='Vision model selected · '+vision.value}else{alert('No installed vision model was found. Install a vision-capable Ollama model such as qwen2.5vl:7b, then refresh JARVIS.')}};reader.onerror=()=>alert('Could not read that image.');reader.readAsDataURL(file)});
@@ -73,27 +73,86 @@ $('#saveChat').addEventListener('click',()=>{const blob=new Blob([history.map(m=
 $('#voiceToggle').addEventListener('click',()=>{if(wakeListening)stopWakeWord();else startWakeWord()});
 $('#speak').addEventListener('click',()=>{const last=[...history].reverse().find(m=>m.role==='assistant');if(last)speak(last.content)});
 
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-function stopWakeWord(){wakeListening=false;wakePendingUntil=0;if(restartWakeTimer)clearTimeout(restartWakeTimer);try{recognition?.stop()}catch{}recognition=null;setVoiceButton();$('#voiceInfo').textContent='Wake-word listening stopped.'}
+let wakeStream=null,wakeGeneration=0,wakePendingCommand='',wakeRecorder=null,wakeAbort=null;
+function stopWakeWord(){
+ wakeListening=false;wakePendingUntil=0;wakeGeneration++;
+ try{wakeAbort?.abort()}catch{}wakeAbort=null;
+ try{if(wakeRecorder&&wakeRecorder.state!=='inactive')wakeRecorder.stop()}catch{}wakeRecorder=null;
+ if(wakeStream){for(const track of wakeStream.getTracks())track.stop();wakeStream=null}
+ setVoiceButton();$('#voiceInfo').textContent='Microphone stopped. JARVIS is no longer listening.';
+}
+function dispatchWakeCommand(command){
+ const clean=String(command||'').trim();if(!clean)return;
+ if(busy){wakePendingCommand=clean;$('#voiceInfo').textContent='Command queued until the current response finishes.';return}
+ input.value=clean;submit();
+}
 function processWakeTranscript(raw){
- const heard=String(raw||'').trim();if(!heard)return;
- const match=heard.match(/^(?:(?:hey|ok|okay)s+)?jarvis[s,:-]*(.*)$/i);
+ const heard=String(raw||'').trim().replace(/[.!?]+$/,'');if(!heard)return;
+ const match=heard.match(/^(?:(?:hey|ok|okay)\\s+)?jarvis\\b[\\s,:-]*(.*)$/i);
  const now=Date.now();
- if(match){const command=match[1].trim();if(command){wakePendingUntil=0;input.value=command;submit();}else{wakePendingUntil=now+8000;$('#voiceInfo').textContent='JARVIS heard. Listening for your command…';}return;}
- if(now<wakePendingUntil){wakePendingUntil=0;input.value=heard;submit();}
+ if(match){
+  const command=match[1].trim();
+  if(command){wakePendingUntil=0;dispatchWakeCommand(command)}
+  else{wakePendingUntil=now+10000;$('#voiceInfo').textContent='Wake word detected. Say your command now.'}
+  return;
+ }
+ if(now<wakePendingUntil){wakePendingUntil=0;dispatchWakeCommand(heard)}
 }
-function startWakeWord(){
- if(!SpeechRecognition){$('#voiceInfo').textContent='Always-on wake word requires Chrome or Edge speech recognition.';return;}
- wakeListening=true;setVoiceButton();
+async function transcribeWakeSegment(blob,generation){
+ if(!blob||blob.size<150||generation!==wakeGeneration)return;
+ const data=new FormData();data.append('file',blob,'jarvis-mic.webm');
+ const controller=new AbortController();wakeAbort=controller;
  try{
-  recognition=new SpeechRecognition();recognition.lang='en-GB';recognition.continuous=true;recognition.interimResults=false;recognition.maxAlternatives=1;
-  recognition.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)processWakeTranscript(e.results[i][0].transcript)}};
-  recognition.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){wakeListening=false;setVoiceButton();$('#voiceInfo').textContent='Microphone permission denied. Allow microphone access and enable listening again.';}else if(e.error!=='no-speech'&&e.error!=='aborted')$('#voiceInfo').textContent='Wake-word recognition: '+e.error;};
-  recognition.onend=()=>{if(wakeListening){clearTimeout(restartWakeTimer);restartWakeTimer=setTimeout(()=>{try{recognition?.start()}catch{}},650)}};
-  recognition.start();$('#voiceInfo').textContent='Wake-word listening is active in this browser for “Jarvis”. Commands are ignored until the wake word is heard. Browser speech recognition may use its configured speech service.';
- }catch(e){wakeListening=false;setVoiceButton();$('#voiceInfo').textContent='Could not start microphone: '+e.message;}
+  const response=await fetch('/api/voice/transcribe',{method:'POST',body:data,signal:controller.signal});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){if(response.status!==422)$('#voiceInfo').textContent='Local transcription error: '+(result.detail||response.status);return}
+  if(generation===wakeGeneration&&wakeListening&&result.text)processWakeTranscript(result.text);
+ }catch(error){if(error.name!=='AbortError'&&generation===wakeGeneration)$('#voiceInfo').textContent='Local microphone transcription failed: '+error.message}
+ finally{if(wakeAbort===controller)wakeAbort=null}
 }
-$('#mic').addEventListener('click',()=>{if(wakeListening)stopWakeWord();else startWakeWord()});
+async function runWakeLoop(generation){
+ while(wakeListening&&generation===wakeGeneration){
+  try{
+   const mimeType=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':(MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':'');
+   const recorder=mimeType?new MediaRecorder(wakeStream,{mimeType}):new MediaRecorder(wakeStream);
+   wakeRecorder=recorder;const chunks=[];
+   const finished=new Promise((resolve,reject)=>{
+    recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data)};
+    recorder.onerror=event=>reject(event.error||new Error('Microphone recording failed.'));
+    recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'audio/webm'}));
+   });
+   recorder.start();
+   await new Promise(resolve=>setTimeout(resolve,3500));
+   if(recorder.state!=='inactive')recorder.stop();
+   const blob=await finished;
+   if(wakeRecorder===recorder)wakeRecorder=null;
+   if(!wakeListening||generation!==wakeGeneration)break;
+   await transcribeWakeSegment(blob,generation);
+  }catch(error){
+   if(generation!==wakeGeneration||!wakeListening)break;
+   $('#voiceInfo').textContent='Microphone capture error: '+error.message;
+   await new Promise(resolve=>setTimeout(resolve,1200));
+  }
+ }
+}
+async function startWakeWord(){
+ if(wakeListening)return;
+ if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){
+  $('#voiceInfo').textContent='This browser does not support microphone capture. Use the latest Chrome or Edge on this PC.';return;
+ }
+ try{
+  $('#voiceInfo').textContent='Requesting microphone permission…';
+  wakeStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  wakeListening=true;const generation=++wakeGeneration;setVoiceButton();
+  $('#voiceInfo').textContent='Local wake-word listening active · say “Jarvis” followed by a command. Keep this tab open.';
+  runWakeLoop(generation);
+ }catch(error){
+  if(wakeStream){for(const track of wakeStream.getTracks())track.stop();wakeStream=null}
+  wakeListening=false;setVoiceButton();
+  $('#voiceInfo').textContent=error.name==='NotAllowedError'?'Microphone permission blocked. Allow microphone access for this localhost site in your browser settings, then try again.':'Could not start microphone: '+error.message;
+ }
+}
+
 
 
 async function setPilot(arm){const button=$('#pilotArm'),stopButton=$('#pilotStop');button.disabled=true;stopButton.disabled=true;try{const r=await fetch(arm?'/api/pilot/arm':'/api/pilot/disarm',{method:'POST'});const d=await r.json();if(!r.ok)throw Error(d.detail||'Pilot request failed');pilotArmed=!!d.armed;button.textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';button.classList.toggle('active',pilotArmed);stopButton.disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 60 actions/min max':'DISARMED · Desktop input blocked';if(pilotArmed){const vision=[...modelSelect.options].find(o=>o.value==='qwen2.5vl:7b');if(vision)modelSelect.value=vision.value;$('#subtitle').textContent='AI Pilot armed · local vision model'}else{$('#subtitle').textContent='AI Pilot stopped'}}catch(e){$('#pilotInfo').textContent='Pilot error: '+e.message}finally{button.disabled=false;stopButton.disabled=!pilotArmed}}
