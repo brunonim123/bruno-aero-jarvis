@@ -43,7 +43,7 @@ Run the same benchmark before and after changes. The first run includes model lo
 
 ## Voice and memory
 
-- Voice input uses the browser speech-recognition feature when available (Chrome/Edge support varies by platform and permissions).
+- Voice input is processed locally with Faster-Whisper on the CPU. The first use downloads the `base.en` model (roughly 150 MB) from the model host; later transcription runs offline. If local recording is unavailable, the interface can fall back to browser speech recognition.
 - Voice replies use the Windows SAPI speech engine offline when available, with browser speech as a fallback. On non-Windows systems, browser speech is used.
 - Use **Save a memory** to store a note explicitly. Notes are stored on this PC under `%LOCALAPPDATA%\\BRUNO AERO\\JARVIS\\memory.json` on Windows and are included in future prompts as reference data. Use **Manage memories** to delete notes.
 - Conversation history is stored in this browser only. Use **Clear local history** to remove it or **Export conversation** to save a text copy.
