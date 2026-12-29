@@ -40,6 +40,8 @@ class OllamaPayloadTests(unittest.TestCase):
             self.assertEqual(payload["options"]["num_ctx"], 4096)
             self.assertEqual(payload["options"]["num_predict"], 256)
             self.assertEqual(payload["keep_alive"], "10m")
+            self.assertEqual(payload["messages"][0]["role"], "system")
+            self.assertIn("You are JARVIS", payload["messages"][0]["content"])
         finally:
             asyncio.run(client.close())
 
