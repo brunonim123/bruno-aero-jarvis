@@ -62,6 +62,10 @@ Run the same benchmark before and after changes. The first run includes model lo
 - Ask JARVIS to search the documents you added. Use **Document library** to inspect or delete entries.
 - Document text is treated as untrusted reference material. Only upload files you trust and have permission to use.
 
+## Desktop actions
+
+JARVIS can open only four fixed Windows applications (Calculator, Notepad, Paint and Task Manager) and public HTTPS websites. The agent cannot run arbitrary commands, choose executable paths or open local/private network addresses. These actions are intended to run only when you explicitly ask.
+
 ## API
 
 - `GET /api/health` — Ollama availability and installed models
