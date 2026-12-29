@@ -1,0 +1,114 @@
+"""Small, explicit allow-list of safe local assistant tools.
+
+No shell execution, arbitrary Python, network access, or unrestricted file access.
+"""
+
+from __future__ import annotations
+
+import ast
+import math
+import operator
+import platform
+from datetime import datetime, timezone
+from typing import Any
+
+_ALLOWED_BINOPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+    ast.FloorDiv: operator.floordiv,
+    ast.Mod: operator.mod,
+    ast.Pow: operator.pow,
+}
+_ALLOWED_UNARYOPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+
+
+def _calculate_node(node: ast.AST) -> float | int:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        value = node.value
+    elif isinstance(node, ast.BinOp) and type(node.op) in _ALLOWED_BINOPS:
+        left, right = _calculate_node(node.left), _calculate_node(node.right)
+        if isinstance(node.op, ast.Pow) and abs(right) > 12:
+            raise ValueError("Exponent is too large.")
+        value = _ALLOWED_BINOPS[type(node.op)](left, right)
+    elif isinstance(node, ast.UnaryOp) and type(node.op) in _ALLOWED_UNARYOPS:
+        value = _ALLOWED_UNARYOPS[type(node.op)](_calculate_node(node.operand))
+    else:
+        raise ValueError("Only basic arithmetic is supported.")
+    if not isinstance(value, (int, float)) or not math.isfinite(value) or abs(value) > 1e100:
+        raise ValueError("Calculation result is outside the supported range.")
+    return value
+
+
+def calculate(expression: str) -> dict[str, Any]:
+    if len(expression) > 160:
+        raise ValueError("Expression is too long.")
+    tree = ast.parse(expression, mode="eval")
+    result = _calculate_node(tree.body)
+    return {"expression": expression, "result": result}
+
+
+def local_time() -> dict[str, str]:
+    now = datetime.now().astimezone()
+    return {
+        "local": now.isoformat(timespec="seconds"),
+        "timezone": str(now.tzinfo),
+        "utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
+def system_info() -> dict[str, str]:
+    return {
+        "operating_system": platform.platform(),
+        "python": platform.python_version(),
+        "architecture": platform.machine(),
+        "processor": platform.processor() or "Not reported",
+    }
+
+
+TOOL_SPECS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "calculator",
+            "description": "Evaluate a basic arithmetic expression. Use for exact calculations.",
+            "parameters": {
+                "type": "object",
+                "properties": {"expression": {"type": "string"}},
+                "required": ["expression"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_local_time",
+            "description": "Get the current local time, timezone and UTC time on this computer.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_system_info",
+            "description": "Get basic operating system and Python runtime information.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+]
+
+
+def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
+    if not isinstance(arguments, dict):
+        raise ValueError("Tool arguments must be a JSON object.")
+    if name == "calculator":
+        expression = arguments.get("expression")
+        if not isinstance(expression, str):
+            raise ValueError("expression must be text.")
+        return calculate(expression)
+    if name == "get_local_time":
+        return local_time()
+    if name == "get_system_info":
+        return system_info()
+    raise ValueError(f"Tool '{name}' is not available.")
