@@ -55,6 +55,13 @@ Run the same benchmark before and after changes. The first run includes model lo
 - JARVIS has allow-listed read-only skills for aerospace research, software engineering and content creation. The agent can load these instructions when a task needs a structured workflow.
 - The tool loop is limited to four rounds. It cannot execute arbitrary shell commands or model-generated Python.
 
+## Local document library
+
+- Use **Add document** to import TXT, Markdown, CSV, JSON or PDF files (maximum 10 MB and 50 PDF pages).
+- JARVIS extracts text and stores it under `%LOCALAPPDATA%\\BRUNO AERO\\JARVIS\\documents` on Windows. The original file is not uploaded to a cloud service by this feature.
+- Ask JARVIS to search the documents you added. Use **Document library** to inspect or delete entries.
+- Document text is treated as untrusted reference material. Only upload files you trust and have permission to use.
+
 ## API
 
 - `GET /api/health` — Ollama availability and installed models
