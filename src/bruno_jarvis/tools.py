@@ -15,6 +15,7 @@ from typing import Any
 
 from .skills import list_skills, load_skill
 from .documents import search_documents
+from .desktop import open_application, open_website
 
 _ALLOWED_BINOPS = {
     ast.Add: operator.add,
@@ -128,6 +129,22 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "open_application",
+            "description": "Open one of the fixed, allow-listed Windows applications: calculator, notepad, paint or task manager. Never pass a command or executable path.",
+            "parameters": {"type": "object", "properties": {"app_name": {"type": "string", "enum": ["calculator", "notepad", "paint", "task_manager"]}}, "required": ["app_name"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "open_website",
+            "description": "Open a public HTTPS website in the default browser when the user explicitly asks to open it. Local and private addresses are blocked.",
+            "parameters": {"type": "object", "properties": {"url": {"type": "string"}}, "required": ["url"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "search_documents",
             "description": "Search text from documents the user explicitly uploaded into the local JARVIS library.",
             "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
@@ -173,6 +190,16 @@ def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
         if not isinstance(query, str):
             raise ValueError("query must be text.")
         return search_web(query)
+    if name == "open_application":
+        app_name = arguments.get("app_name")
+        if not isinstance(app_name, str):
+            raise ValueError("app_name must be text.")
+        return open_application(app_name)
+    if name == "open_website":
+        url = arguments.get("url")
+        if not isinstance(url, str):
+            raise ValueError("url must be text.")
+        return open_website(url)
     if name == "search_documents":
         query = arguments.get("query")
         if not isinstance(query, str):
