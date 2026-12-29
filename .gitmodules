@@ -1,0 +1,4 @@
+[submodule "vendor/OpenUltron"]
+	path = vendor/OpenUltron
+	url = https://github.com/codeWithNitish01/OpenUltron.git
+	branch = main
