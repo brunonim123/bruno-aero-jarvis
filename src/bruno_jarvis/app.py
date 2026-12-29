@@ -225,6 +225,11 @@ async def health():
     return await app.state.ollama.health()
 
 
+@app.get("/api/version")
+async def version():
+    return {"version": "0.1.0", "build": "jarvis-2026-12-29-tool-routing-fix"}
+
+
 @app.get("/api/config")
 async def public_config():
     return {"model": settings.model, "num_ctx": settings.num_ctx}
