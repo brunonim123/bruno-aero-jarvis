@@ -82,7 +82,7 @@ def search_web(query: str) -> dict[str, Any]:
     }
 
 def system_info() -> dict[str, str]:
-    return {
+    info = {
         "operating_system": platform.platform(),
         "python": platform.python_version(),
         "architecture": platform.machine(),
@@ -92,7 +92,29 @@ def system_info() -> dict[str, str]:
         "memory_total_gb": str(round(psutil.virtual_memory().total / (1024 ** 3), 1)),
         "memory_used_percent": str(psutil.virtual_memory().percent),
     }
+    try:
+        import pynvml
 
+        pynvml.nvmlInit()
+        try:
+            if pynvml.nvmlDeviceGetCount() > 0:
+                handle = pynvml.nvmlDeviceGetHandleByIndex(0)
+                memory = pynvml.nvmlDeviceGetMemoryInfo(handle)
+                utilisation = pynvml.nvmlDeviceGetUtilizationRates(handle)
+                name = pynvml.nvmlDeviceGetName(handle)
+                if isinstance(name, bytes):
+                    name = name.decode("utf-8", errors="replace")
+                info.update({
+                    "gpu_name": str(name),
+                    "gpu_vram_total_gb": str(round(memory.total / (1024 ** 3), 1)),
+                    "gpu_vram_used_percent": str(round(memory.used / memory.total * 100, 1)),
+                    "gpu_utilization_percent": str(utilisation.gpu),
+                })
+        finally:
+            pynvml.nvmlShutdown()
+    except Exception:
+        info["gpu_status"] = "NVIDIA telemetry unavailable"
+    return info
 
 TOOL_SPECS: list[dict[str, Any]] = [
     {
