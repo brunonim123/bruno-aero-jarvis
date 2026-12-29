@@ -235,12 +235,18 @@ def type_text(text: str) -> dict[str, Any]:
         focused = Desktop(backend="uia").get_focus()
         if focused.is_password():
             raise PermissionError("Typing into password fields is blocked.")
+        control_type = getattr(focused.element_info, "control_type", "")
+        if control_type not in {"Edit", "ComboBox", "Document"}:
+            raise PermissionError(
+                f"The focused control is {control_type or 'unknown'}, not a text field. "
+                "Click inside a normal text box first."
+            )
     except PermissionError:
         raise
     except Exception as exc:
         raise PermissionError("JARVIS could not verify the focused field is safe for typing.") from exc
     _record_action(f"Typed {len(text)} characters")
-    pyautogui.write(text, interval=0.001)
+    pyautogui.write(text, interval=0.01)
     return {"typed_characters": len(text), "typed": True}
 
 
