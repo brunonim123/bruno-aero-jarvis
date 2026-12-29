@@ -55,7 +55,7 @@ for ($i = 0; $i -lt 40; $i++) {
     try {
         $version = Invoke-RestMethod "http://127.0.0.1:8765/api/version" -TimeoutSec 2
         $health = Invoke-RestMethod "http://127.0.0.1:8765/api/health" -TimeoutSec 2
-        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-local-whisper-wake-v5") {
+        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-local-whisper-pilot-v6") {
             $ready = $true
             break
         }
