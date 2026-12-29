@@ -28,7 +28,7 @@ class LocalApiSecurityTests(unittest.TestCase):
             response = client.post(
                 "/api/memory",
                 json={"text": "test"},
-                headers={"origin": "https://attacker.example"},
+                headers={"host": "127.0.0.1:8765", "origin": "https://attacker.example"},
             )
             self.assertEqual(response.status_code, 403)
 
