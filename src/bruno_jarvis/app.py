@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from .config import settings
+from .activity import list_activity
 from .documents import add_document, delete_document, list_documents, search_documents
 from .models import ChatRequest, MemoryRequest
 from .memory import add_memory, delete_memory, list_memories
@@ -97,6 +98,11 @@ async def remove_memory(memory_id: str):
         raise HTTPException(status_code=404, detail="Memory not found")
     return {"deleted": True}
 
+
+
+@app.get("/api/activity")
+async def get_activity():
+    return {"activity": list_activity()}
 
 
 @app.get("/api/documents")
