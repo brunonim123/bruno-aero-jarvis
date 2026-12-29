@@ -124,13 +124,17 @@ class OllamaClient:
                 response.raise_for_status()
                 payload = response.json()
             except httpx.HTTPStatusError as exc:
-                if _tool_call_unsupported(exc.response.status_code, exc.response.text):
+                detail = exc.response.text[:1200].strip() or "No error details returned by Ollama."
+                if _tool_call_unsupported(exc.response.status_code, detail):
                     yield {"status": "This model does not support tool calls; continuing with normal local chat."}
                     async for item in self.stream(working, model, temperature, num_predict):
                         if item.get("message", {}).get("content"):
                             yield item
                     return
-                raise OllamaError(f"Ollama tool-routing request failed: {exc}") from exc
+                raise OllamaError(
+                    f"Ollama tool-routing request failed (HTTP {exc.response.status_code}). "
+                    f"Model: {model or self.settings.model}. Ollama detail: {detail}"
+                ) from exc
             except (httpx.HTTPError, ValueError) as exc:
                 raise OllamaError(f"Ollama tool-routing request failed: {exc}") from exc
             message = payload.get("message") or {}
