@@ -23,7 +23,7 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Server-sent-event chat transport with visible agent tool-activity updates.
 - Configurable context/output limits and model selection.
 - Responsive aerospace-style browser interface with local session history.
-- Browser voice input/output where supported, selectable installed models, and a stop-generation control.
+- Browser voice input, offline Windows SAPI speech output when available (browser fallback), selectable installed models, and a stop-generation control.
 - Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
 - Bounded Ollama tool-calling loop with a strict allow-list: calculator, local time, basic system information, public web search, local document search, read-only skills and fixed desktop actions (Calculator, Notepad, Paint, Task Manager and public HTTPS navigation).
 - Local image input for Ollama vision models (PNG, JPEG and WebP, 5 MB maximum); the UI can select an installed vision model.
