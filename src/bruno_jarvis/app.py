@@ -227,7 +227,7 @@ async def health():
 
 @app.get("/api/version")
 async def version():
-    return {"version": "0.1.0", "build": "jarvis-2026-12-29-desktop-typing-v9"}
+    return {"version": "0.1.0", "build": "jarvis-2026-12-29-desktop-voice-v10"}
 
 
 @app.get("/api/config")
