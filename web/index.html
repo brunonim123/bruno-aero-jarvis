@@ -88,7 +88,7 @@ function dispatchWakeCommand(command){
 }
 function processWakeTranscript(raw){
  const heard=String(raw||'').trim().replace(/[.!?]+$/,'');if(!heard)return;
- const match=heard.match(/^(?:(?:hey|ok|okay)\\s+)?jarvis\\b[\\s,:-]*(.*)$/i);
+ const match=heard.match(/^(?:(?:hey|ok|okay)\s+)?jarvis\b[\s,:-]*(.*)$/i);
  const now=Date.now();
  if(match){
   const command=match[1].trim();
