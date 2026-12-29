@@ -29,3 +29,7 @@ Desktop actions are limited to a fixed list of Windows applications and public H
 Audio recorded for local speech recognition is sent only to the local JARVIS API and processed with Faster-Whisper on this computer. The first use downloads the selected model from its model host; the recording itself is not uploaded to that host. Windows SAPI speech synthesis is performed locally. If the browser speech fallback is used, its audio handling is controlled by the browser and may involve the browser provider.
 
 The API checks the Host and Origin headers and rejects non-local hosts and cross-site browser requests. The default server binding remains `127.0.0.1`; do not expose the development server to a public or shared network.
+
+## AI Pilot desktop control
+
+Pilot mode is disarmed by default and must be explicitly armed from the local interface. It is restricted to Windows and a bounded set of screen, mouse and keyboard actions. Password-field typing is refused, keyboard submission keys are not available, accessible labels for consequential controls are blocked, and actions are rate-limited. The user can disarm the pilot at any time. The model receives screenshots locally through Ollama; screenshots can contain private on-screen information, so the user should close sensitive windows before arming. This early pilot is not suitable for payments, sending or publishing content, deleting data, installing software, or security-sensitive settings.
