@@ -23,8 +23,8 @@ class Message(BaseModel):
             if len(raw) > 5 * 1024 * 1024:
                 raise ValueError("Image exceeds the 5 MB limit.")
             valid = (
-                raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-                or raw.startswith(b"\\xff\\xd8\\xff")
+                raw.startswith(b"\x89PNG\r\n\x1a\n")
+                or raw.startswith(b"\xff\xd8\xff")
                 or (raw.startswith(b"RIFF") and raw[8:12] == b"WEBP")
             )
             if not valid:
