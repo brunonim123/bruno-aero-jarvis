@@ -71,6 +71,7 @@ JARVIS can open only four fixed Windows applications (Calculator, Notepad, Paint
 - `GET /api/health` — Ollama availability and installed models
 - `GET /api/config` — public runtime configuration
 - `GET /api/models` — installed local models
+- `GET /api/system` — CPU, RAM and optional NVIDIA GPU telemetry
 - `GET /api/memory` and `POST /api/memory` — local memory management
 - `GET /api/documents` and `POST /api/documents` — local document library
 - `GET /api/activity` — recent tool names and outcomes
