@@ -58,17 +58,17 @@ def transcribe_audio(raw: bytes, suffix: str = ".webm") -> str:
             model = _get_model()
             segments, _info = model.transcribe(
                 str(path),
-                beam_size=5,
+                beam_size=3,
                 vad_filter=True,
-                vad_parameters={"min_silence_duration_ms": 350},
+                vad_parameters={"min_silence_duration_ms": 450},
                 language="en",
                 condition_on_previous_text=False,
-                no_speech_threshold=0.55,
+                no_speech_threshold=0.6,
                 log_prob_threshold=-1.0,
             )
             accepted = []
             for segment in segments:
-                if getattr(segment, "no_speech_prob", 0.0) > 0.65:
+                if getattr(segment, "no_speech_prob", 0.0) > 0.85:
                     continue
                 phrase = segment.text.strip()
                 if phrase:
