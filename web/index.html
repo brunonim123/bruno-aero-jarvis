@@ -99,17 +99,16 @@ function processWakeTranscript(raw){
  if(now<wakePendingUntil){wakePendingUntil=0;dispatchWakeCommand(heard)}
 }
 async function transcribeWakeSegment(blob,generation){
- if(!blob||blob.size<150||generation!==wakeGeneration)return;
+ if(!blob||blob.size<250||generation!==wakeGeneration)return;
  const data=new FormData();data.append('file',blob,'jarvis-mic.webm');
- $('#voiceInfo').textContent='Listening · local speech recognition processing…';
  const controller=new AbortController();wakeAbort=controller;
  try{
   const response=await fetch('/api/voice/transcribe',{method:'POST',body:data,signal:controller.signal});
   const result=await response.json().catch(()=>({}));
-  if(!response.ok){if(response.status!==422)$('#voiceInfo').textContent='Local transcription error: '+(result.detail||response.status);return}
+  if(!response.ok){if(response.status!==422&&generation===wakeGeneration)$('#voiceInfo').textContent='Speech recognition error: '+(result.detail||response.status);return}
   if(generation===wakeGeneration&&wakeListening&&result.text)processWakeTranscript(result.text);
- }catch(error){if(error.name!=='AbortError'&&generation===wakeGeneration)$('#voiceInfo').textContent='Local microphone transcription failed: '+error.message}
- finally{if(wakeAbort===controller)wakeAbort=null}
+ }catch(error){if(error.name!=='AbortError'&&generation===wakeGeneration)$('#voiceInfo').textContent='Local speech recognition failed: '+error.message}
+ finally{if(wakeAbort===controller)wakeAbort=null;if(generation===wakeGeneration&&wakeListening)$('#voiceInfo').textContent='MICROPHONE ACTIVE · Say “Jarvis” followed by a command.'}
 }
 async function runWakeLoop(generation){
  while(wakeListening&&generation===wakeGeneration){
@@ -123,7 +122,7 @@ async function runWakeLoop(generation){
     recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'audio/webm'}));
    });
    recorder.start();
-   await new Promise(resolve=>setTimeout(resolve,3500));
+   await new Promise(resolve=>setTimeout(resolve,6500));
    if(recorder.state!=='inactive')recorder.stop();
    const blob=await finished;
    if(wakeRecorder===recorder)wakeRecorder=null;
@@ -132,28 +131,33 @@ async function runWakeLoop(generation){
   }catch(error){
    if(generation!==wakeGeneration||!wakeListening)break;
    $('#voiceInfo').textContent='Microphone capture error: '+error.message;
-   await new Promise(resolve=>setTimeout(resolve,1200));
+   await new Promise(resolve=>setTimeout(resolve,1000));
   }
  }
 }
 async function startWakeWord(){
  if(wakeListening)return;
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){
-  $('#voiceInfo').textContent='This browser does not support microphone capture. Use the latest Chrome or Edge on this PC.';return;
+  $('#voiceInfo').textContent='Microphone capture is unsupported. Open JARVIS in the latest Chrome or Edge.';return;
  }
+ const generation=++wakeGeneration;
  try{
   $('#voiceInfo').textContent='Requesting microphone permission…';
-  wakeStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  wakeListening=true;const generation=++wakeGeneration;setVoiceButton();
-  $('#voiceInfo').textContent='Local wake-word listening active · first transcription may take longer while Whisper loads. Say “Jarvis” followed by a command.';
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+  if(generation!==wakeGeneration){for(const track of stream.getTracks())track.stop();return}
+  wakeStream=stream;
+  const audioTrack=stream.getAudioTracks()[0];
+  if(audioTrack)audioTrack.addEventListener('ended',()=>{if(generation===wakeGeneration&&wakeListening){wakeListening=false;wakeStream=null;setVoiceButton();$('#voiceInfo').textContent='Microphone disconnected. Press Start always-on JARVIS to reconnect.'}});
+  wakeListening=true;setVoiceButton();
+  $('#voiceInfo').textContent='MICROPHONE ACTIVE · Local Whisper wake-word detection · Say “Jarvis” followed by a command.';
   runWakeLoop(generation);
  }catch(error){
+  if(generation!==wakeGeneration)return;
   if(wakeStream){for(const track of wakeStream.getTracks())track.stop();wakeStream=null}
   wakeListening=false;setVoiceButton();
-  $('#voiceInfo').textContent=error.name==='NotAllowedError'?'Microphone permission blocked. Allow microphone access for this localhost site in your browser settings, then try again.':'Could not start microphone: '+error.message;
+  $('#voiceInfo').textContent=error.name==='NotAllowedError'?'Microphone permission blocked. Allow microphone access for 127.0.0.1 in Chrome/Edge site settings, then retry.':'Could not start microphone: '+error.message;
  }
 }
-
 
 
 async function setPilot(arm){const button=$('#pilotArm'),stopButton=$('#pilotStop');button.disabled=true;stopButton.disabled=true;try{const r=await fetch(arm?'/api/pilot/arm':'/api/pilot/disarm',{method:'POST'});const d=await r.json();if(!r.ok)throw Error(d.detail||'Pilot request failed');pilotArmed=!!d.armed;button.textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';button.classList.toggle('active',pilotArmed);stopButton.disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 60 actions/min max':'DISARMED · Desktop input blocked';if(pilotArmed){$('#subtitle').textContent='AI Pilot armed · using selected local model for vision and tool routing'}else{$('#subtitle').textContent='AI Pilot stopped'}}catch(e){$('#pilotInfo').textContent='Pilot error: '+e.message}finally{button.disabled=false;stopButton.disabled=!pilotArmed}}
