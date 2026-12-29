@@ -1,4 +1,4 @@
-"""Local speech recognition using Faster-Whisper, preferring the NVIDIA GPU."""
+"""Local speech recognition using Faster-Whisper with a reliable CPU default."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _load_model(device: str, compute_type: str):
 def _get_model():
     global _MODEL, _MODEL_DEVICE, _MODEL_ERROR
     if _MODEL is None:
-        requested_device = os.getenv("JARVIS_WHISPER_DEVICE", "cuda")
+        requested_device = os.getenv("JARVIS_WHISPER_DEVICE", "cpu")
         requested_compute = os.getenv(
             "JARVIS_WHISPER_COMPUTE_TYPE",
             "float16" if requested_device == "cuda" else "int8",
