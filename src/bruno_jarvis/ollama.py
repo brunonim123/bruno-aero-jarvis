@@ -124,6 +124,23 @@ class OllamaClient:
             yield {"message": {"content": "Online. Standing by."}, "done": True}
             return
 
+        # Direct Google search requests should open actual results, not rely on the model to type.
+        google_search = re.match(
+            r"^(?:please\s+)?(?:search(?:\s+up|\s+for)?|google)\s+(.+?)(?:\s+(?:on|using)\s+google)?$",
+            normalised,
+        )
+        if google_search and re.search(r"\b(?:search|google)\b", normalised):
+            query = google_search.group(1).strip()
+            if query and query not in {"google", "search"}:
+                url = "https://www.google.com/search?q=" + quote(query)
+                try:
+                    result = await asyncio.to_thread(execute_tool, "open_website", {"url": url})
+                    reply = f"Opened Google results for {query}." if result.get("opened") else f"I couldn't confirm Google results opened for {query}."
+                except Exception as exc:
+                    reply = f"I couldn't search Google: {exc}"
+                yield {"message": {"content": reply}, "done": True}
+                return
+
         # Open image-search results in a browser; do not mistake "an image" for a domain.
         image_match = re.match(
             r"^(?:please\s+)?(?:open|show|find|search for)\s+(?:an?\s+)?images?\s+(?:of|for)\s+(.+)$",
@@ -131,7 +148,7 @@ class OllamaClient:
         )
         if image_match:
             query = image_match.group(1).strip()
-            url = "https://www.bing.com/images/search?q=" + quote(query)
+            url = "https://www.bing.com/images/search?q=" + quote(query) + "&safesearch=strict"
             yield {"status": f"Opening image results for {query}"}
             try:
                 result = await asyncio.to_thread(execute_tool, "open_website", {"url": url})
@@ -143,7 +160,7 @@ class OllamaClient:
 
         # Treat explicit two-step requests as one bounded desktop task.
         sequence_match = re.match(
-            r"^(?:please\s+)?(?:open|launch|go to)\s+(.+?)\s+then\s+(?:type|write)\s+(.+)$",
+            r"^(?:please\s+)?(?:open|launch|go to|visit|press(?:\s+on)?)\s+(.+?)\s+then\s+(?:type|write)\s+(.+)$",
             last_user.strip(), re.IGNORECASE,
         )
         chat_search_match = re.match(
