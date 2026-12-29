@@ -20,6 +20,7 @@ from .models import ChatRequest, MemoryRequest
 from .memory import add_memory, delete_memory, list_memories
 from .ollama import OllamaClient, OllamaError
 from .speech import synthesize_speech
+from .transcription import transcribe_audio
 from .models import SpeechRequest
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
@@ -103,6 +104,24 @@ async def remove_memory(memory_id: str):
     return {"deleted": True}
 
 
+
+
+
+@app.post("/api/voice/transcribe")
+async def voice_transcribe(file: UploadFile = File(...)):
+    try:
+        raw = await file.read(20 * 1024 * 1024 + 1)
+        if len(raw) > 20 * 1024 * 1024:
+            raise ValueError("Audio exceeds the 20 MB limit.")
+        suffix = Path(file.filename or "voice.webm").suffix.lower() or ".webm"
+        text = await asyncio.to_thread(transcribe_audio, raw, suffix)
+        return {"text": text}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Local transcription failed: {exc}") from exc
+    finally:
+        await file.close()
 
 
 @app.post("/api/voice/speak")
