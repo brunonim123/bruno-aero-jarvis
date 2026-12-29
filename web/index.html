@@ -60,6 +60,6 @@ $('#mic').addEventListener('click',()=>{if(recorder&&recorder.state==='recording
 
 async function setPilot(arm){const button=$('#pilotArm'),stopButton=$('#pilotStop');button.disabled=true;stopButton.disabled=true;try{const r=await fetch(arm?'/api/pilot/arm':'/api/pilot/disarm',{method:'POST'});const d=await r.json();if(!r.ok)throw Error(d.detail||'Pilot request failed');pilotArmed=!!d.armed;button.textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';button.classList.toggle('active',pilotArmed);stopButton.disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 30 actions/min max':'DISARMED · Desktop input blocked';if(pilotArmed){const vision=[...modelSelect.options].find(o=>o.value==='qwen2.5vl:7b');if(vision)modelSelect.value=vision.value;$('#subtitle').textContent='AI Pilot armed · local vision model'}else{$('#subtitle').textContent='AI Pilot stopped'}}catch(e){$('#pilotInfo').textContent='Pilot error: '+e.message}finally{button.disabled=false;stopButton.disabled=!pilotArmed}}
 $('#pilotArm').addEventListener('click',()=>setPilot(true));
-$('#pilotStop').addEventListener('click',()=>{controller?.abort();setPilot(false)});
+$('#pilotStop').addEventListener('click',()=>{controller?.abort();setPilot(false)});\nwindow.addEventListener('pagehide',()=>{if(pilotArmed)navigator.sendBeacon('/api/pilot/disarm')});
 setVoiceButton();loadHistory();check();setInterval(check,20000);
 </script></body></html>
