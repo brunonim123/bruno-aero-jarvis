@@ -147,7 +147,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "function": {
             "name": "pilot_key",
             "description": "Press a safe navigation key only: enter, tab, esc, arrows, pageup or pagedown.",
-            "parameters": {"type": "object", "properties": {"key": {"type": "string", "enum": ["enter", "tab", "esc", "up", "down", "left", "right", "pageup", "pagedown"]}}, "required": ["key"]},
+            "parameters": {"type": "object", "properties": {"key": {"type": "string", "enum": ["tab", "esc", "up", "down", "left", "right", "pageup", "pagedown"]}}, "required": ["key"]},
         },
     },
     {
