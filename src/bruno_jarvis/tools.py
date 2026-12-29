@@ -17,6 +17,7 @@ from typing import Any
 from .skills import list_skills, load_skill
 from .documents import search_documents
 from .desktop import open_application, open_website
+from . import desktop_pilot
 
 _ALLOWED_BINOPS = {
     ast.Add: operator.add,
@@ -120,6 +121,47 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "pilot_screenshot",
+            "description": "Capture the current desktop so you can visually inspect it. Use this before deciding where to click.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "pilot_click",
+            "description": "Click a visible screen coordinate based on the latest screenshot. Coordinates use the screenshot pixel dimensions.",
+            "parameters": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "pilot_type",
+            "description": "Type ordinary text into the focused non-password field. Never enter credentials or private authentication codes.",
+            "parameters": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "pilot_key",
+            "description": "Press a safe navigation key only: enter, tab, esc, arrows, pageup or pagedown.",
+            "parameters": {"type": "object", "properties": {"key": {"type": "string", "enum": ["enter", "tab", "esc", "up", "down", "left", "right", "pageup", "pagedown"]}}, "required": ["key"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "pilot_scroll",
+            "description": "Scroll the currently focused desktop window up or down by 1 to 6 notches.",
+            "parameters": {"type": "object", "properties": {"direction": {"type": "string", "enum": ["up", "down"]}, "amount": {"type": "integer", "minimum": 1, "maximum": 6}}, "required": ["direction"]},
+        },
+    },
+
+    {
+        "type": "function",
+        "function": {
             "name": "calculator",
             "description": "Evaluate a basic arithmetic expression. Use for exact calculations.",
             "parameters": {
@@ -203,6 +245,28 @@ TOOL_SPECS: list[dict[str, Any]] = [
 def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
     if not isinstance(arguments, dict):
         raise ValueError("Tool arguments must be a JSON object.")
+    if name == "pilot_screenshot":
+        return desktop_pilot.screenshot()
+    if name == "pilot_click":
+        x, y = arguments.get("x"), arguments.get("y")
+        if type(x) is not int or type(y) is not int:
+            raise ValueError("x and y must be integer coordinates.")
+        return desktop_pilot.click(x, y)
+    if name == "pilot_type":
+        value = arguments.get("text")
+        if not isinstance(value, str):
+            raise ValueError("text must be text.")
+        return desktop_pilot.type_text(value)
+    if name == "pilot_key":
+        value = arguments.get("key")
+        if not isinstance(value, str):
+            raise ValueError("key must be text.")
+        return desktop_pilot.press_key(value)
+    if name == "pilot_scroll":
+        direction, amount = arguments.get("direction"), arguments.get("amount", 3)
+        if not isinstance(direction, str) or type(amount) is not int:
+            raise ValueError("direction must be text and amount an integer.")
+        return desktop_pilot.scroll(direction, amount)
     if name == "calculator":
         expression = arguments.get("expression")
         if not isinstance(expression, str):
