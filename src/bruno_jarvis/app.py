@@ -90,7 +90,16 @@ async def local_origin_guard(request: Request, call_next):
     origin = request.headers.get("origin")
     if origin and urlsplit(origin).hostname not in allowed_hosts:
         return JSONResponse(status_code=403, content={"detail": "Cross-origin requests are blocked."})
-    if request.headers.get("sec-fetch-site") == "cross-site":
+    # A user may open the local dashboard by clicking a link from another site.
+    # Allow only that top-level navigation; cross-site subresource/API requests remain blocked.
+    cross_site = request.headers.get("sec-fetch-site") == "cross-site"
+    top_level_local_navigation = (
+        request.method == "GET"
+        and request.url.path == "/"
+        and request.headers.get("sec-fetch-mode") == "navigate"
+        and request.headers.get("sec-fetch-dest") == "document"
+    )
+    if cross_site and not top_level_local_navigation:
         return JSONResponse(status_code=403, content={"detail": "Cross-site requests are blocked."})
     return await call_next(request)
 
