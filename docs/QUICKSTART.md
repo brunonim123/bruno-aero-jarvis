@@ -81,7 +81,7 @@ The app binds to `127.0.0.1` by default. It is not exposed to your network. Publ
 
 ## Current scope
 
-JARVIS now has local chat, browser-based voice, Ollama vision input, explicit persistent memory, local document retrieval, public web search, read-only skills and a bounded allow-listed tool loop. It is still not a complete feature-for-feature OpenUltron replacement. Local speech recognition/synthesis, broader connectors, browser automation and desktop control remain future work and will need explicit permissions and tests.
+JARVIS now has local chat, browser-based voice, Ollama vision input, explicit persistent memory, local document retrieval, public web search, read-only skills and a bounded allow-listed tool loop. It is not a complete feature-for-feature OpenUltron replacement. Local speech recognition/synthesis and the bounded Windows AI Pilot are included; broader connectors and browser automation remain future work. AI Pilot is an early feature, requires explicit arming, and should be used only for low-impact tasks while you verify its actions.
 
 ## OpenUltron source
 
