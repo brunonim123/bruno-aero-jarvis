@@ -21,3 +21,5 @@ Uploaded documents are text-extracted and stored under the local JARVIS applicat
 Image input is limited to one PNG, JPEG or WebP image up to 5 MB per message. Image data is kept in the active browser session and is not persisted in browser chat history.
 
 Tool activity is recorded locally using only timestamps, tool names and success/error outcomes. Tool arguments and returned content are not written to the activity log.
+
+Desktop actions are limited to a fixed list of Windows applications and public HTTPS website navigation. The agent cannot execute arbitrary shell commands, select executable paths, or navigate to local/private IP addresses through the website tool. These actions should only be used when the user explicitly requests them.
