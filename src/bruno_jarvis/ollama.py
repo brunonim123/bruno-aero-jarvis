@@ -160,7 +160,7 @@ class OllamaClient:
 
         # Treat explicit two-step requests as one bounded desktop task.
         sequence_match = re.match(
-            r"^(?:please\s+)?(?:open|launch|go to|visit|press(?:\s+on)?)\s+(.+?)\s+then\s+(?:type|write)\s+(.+)$",
+            r"^(?:please\s+)?(?:open|launch|go to|visit|press(?:\s+on)?)\s+(.+?)\s+(?:then|and)\s+(?:type|write)\s+(.+)$",
             last_user.strip(), re.IGNORECASE,
         )
         chat_search_match = re.match(
