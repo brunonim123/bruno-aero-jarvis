@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from .config import Settings
+from .activity import record_activity
 from .tools import TOOL_SPECS, execute_tool
 
 
@@ -137,8 +138,10 @@ class OllamaClient:
                         arguments = json.loads(arguments)
                     result = await asyncio.to_thread(execute_tool, name, arguments)
                     result_text = json.dumps(result, ensure_ascii=False)
+                    await asyncio.to_thread(record_activity, name, "success")
                 except Exception as exc:
                     result_text = json.dumps({"error": str(exc)})
+                    await asyncio.to_thread(record_activity, name, "error")
                 working.append({
                     "role": "tool",
                     "tool_name": name,
