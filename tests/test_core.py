@@ -19,7 +19,7 @@ from bruno_jarvis.app import app
 
 class LocalApiSecurityTests(unittest.TestCase):
     def test_rejects_nonlocal_host(self) -> None:
-        with TestClient(app) as client:
+        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
             response = client.get("/", headers={"host": "attacker.example"})
             self.assertEqual(response.status_code, 400)
 
