@@ -33,6 +33,28 @@ class LocalApiSecurityTests(unittest.TestCase):
             )
             self.assertEqual(response.status_code, 403)
 
+    def test_allows_user_navigation_to_local_dashboard_from_external_page(self) -> None:
+        with TestClient(app) as client:
+            response = client.get(
+                "/",
+                headers={
+                    "host": "127.0.0.1:8765",
+                    "sec-fetch-site": "cross-site",
+                    "sec-fetch-mode": "navigate",
+                    "sec-fetch-dest": "document",
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertIn("BRUNO AERO", response.text)
+
+    def test_still_rejects_cross_site_subresource_requests(self) -> None:
+        with TestClient(app) as client:
+            response = client.get(
+                "/api/health",
+                headers={"host": "127.0.0.1:8765", "sec-fetch-site": "cross-site"},
+            )
+            self.assertEqual(response.status_code, 403)
+
 
 class RequestModelTests(unittest.TestCase):
     def test_valid_chat_request(self) -> None:
