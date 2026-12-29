@@ -11,7 +11,8 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from .config import settings
-from .models import ChatRequest
+from .models import ChatRequest, MemoryRequest
+from .memory import add_memory, delete_memory, list_memories
 from .ollama import OllamaClient, OllamaError
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
@@ -37,6 +38,26 @@ app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
 @app.get("/", include_in_schema=False)
 async def index():
     return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/api/memory")
+async def get_memory():
+    return {"memories": list_memories()}
+
+
+@app.post("/api/memory")
+async def create_memory(request: MemoryRequest):
+    try:
+        return add_memory(request.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.delete("/api/memory/{memory_id}")
+async def remove_memory(memory_id: str):
+    if not delete_memory(memory_id):
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return {"deleted": True}
 
 
 @app.get("/api/health")
