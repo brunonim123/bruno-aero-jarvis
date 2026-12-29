@@ -11,6 +11,10 @@ from typing import Any
 
 _LOCK = threading.RLock()
 _ARMED = False
+_ARMED_AT = 0.0
+_LAST_INTERACTION = 0.0
+_IDLE_TIMEOUT_SECONDS = 300
+_MAX_SESSION_SECONDS = 900
 _ACTIONS: list[float] = []
 _MAX_ACTIONS_PER_MINUTE = 60
 _LAST_SCREEN_SIZE = (0, 0)
@@ -42,9 +46,11 @@ def _pyautogui():
 
 
 def arm() -> dict[str, Any]:
-    global _ARMED, _LAST_ACTION
+    global _ARMED, _ARMED_AT, _LAST_INTERACTION, _LAST_ACTION
     with _LOCK:
         _ARMED = True
+        _ARMED_AT = time.monotonic()
+        _LAST_INTERACTION = _ARMED_AT
         _ACTIONS.clear()
         _LAST_ACTION = "Pilot armed by user"
     return status()
@@ -59,7 +65,12 @@ def disarm() -> dict[str, Any]:
 
 
 def status() -> dict[str, Any]:
+    global _ARMED, _LAST_ACTION
+    now = time.monotonic()
     with _LOCK:
+        if _ARMED and (now - _LAST_INTERACTION > _IDLE_TIMEOUT_SECONDS or now - _ARMED_AT > _MAX_SESSION_SECONDS):
+            _ARMED = False
+            _LAST_ACTION = "Pilot automatically disarmed after timeout"
         return {
             "armed": _ARMED,
             "actions_last_minute": len(_ACTIONS),
@@ -69,13 +80,12 @@ def status() -> dict[str, Any]:
 
 
 def _require_armed() -> None:
-    with _LOCK:
-        if not _ARMED:
-            raise PermissionError("AI Pilot is disarmed. The user must arm it in the interface first.")
+    if not status()["armed"]:
+        raise PermissionError("AI Pilot is disarmed or timed out. The user must arm it in the interface first.")
 
 
 def _record_action(label: str) -> None:
-    global _LAST_ACTION
+    global _LAST_ACTION, _LAST_INTERACTION
     now = time.monotonic()
     with _LOCK:
         _require_armed()
@@ -84,6 +94,7 @@ def _record_action(label: str) -> None:
         if len(_ACTIONS) >= _MAX_ACTIONS_PER_MINUTE:
             raise RuntimeError("Pilot rate limit reached (60 actions/minute).")
         _ACTIONS.append(now)
+        _LAST_INTERACTION = now
         _LAST_ACTION = label
 
 
@@ -151,7 +162,7 @@ def elements() -> dict[str, Any]:
         found.sort(key=lambda item: (item["bounds"][1], item["bounds"][0]))
         _ELEMENTS = found[:80]
         _record_action(f"Inspected {len(_ELEMENTS)} accessible controls")
-        return {"window": active.title[:160], "controls": [
+        return {"window": str(active.title or "")[:160], "controls": [
             {"id": index, "name": item["name"], "type": item["type"],
              "x": item["x"], "y": item["y"]}
             for index, item in enumerate(_ELEMENTS)
