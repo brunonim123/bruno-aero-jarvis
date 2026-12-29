@@ -23,6 +23,7 @@ from .memory import add_memory, delete_memory, list_memories
 from .ollama import OllamaClient, OllamaError
 from .speech import synthesize_speech
 from .tools import system_info
+from . import desktop_pilot
 from .transcription import transcribe_audio
 from .models import SpeechRequest
 
@@ -190,6 +191,21 @@ async def remove_document(document_id: str):
     return {"deleted": True}
 
 
+@app.get("/api/pilot/status")
+async def pilot_status():
+    return desktop_pilot.status()
+
+
+@app.post("/api/pilot/arm")
+async def pilot_arm():
+    return desktop_pilot.arm()
+
+
+@app.post("/api/pilot/disarm")
+async def pilot_disarm():
+    return desktop_pilot.disarm()
+
+
 @app.get("/api/system")
 async def system_status():
     return await asyncio.to_thread(system_info)
@@ -237,11 +253,22 @@ async def chat(request: ChatRequest):
 async def chat_stream(request: ChatRequest):
     async def events():
         try:
+            selected_model = request.model
+            if request.pilot_mode:
+                if not desktop_pilot.status()["armed"]:
+                    yield f"event: error\ndata: {json.dumps({'error': 'AI Pilot is disarmed. Arm it in the interface first.'})}\n\n"
+                    return
+                health = await app.state.ollama.health()
+                if settings.vision_model not in health.get("installed_models", []):
+                    yield f"event: error\ndata: {json.dumps({'error': f'Pilot needs the vision model {settings.vision_model}. Install it with: ollama pull {settings.vision_model}'})}\n\n"
+                    return
+                selected_model = settings.vision_model
             async for item in app.state.ollama.agent_stream(
                 _messages_with_memory(request),
-                request.model,
+                selected_model,
                 request.temperature,
                 request.num_predict,
+                request.pilot_mode,
             ):
                 yield f"data: {json.dumps(item, separators=(',', ':'))}\n\n"
             yield "data: [DONE]\n\n"
