@@ -66,11 +66,14 @@ Run the same benchmark before and after changes. The first run includes model lo
 
 - `GET /api/health` — Ollama availability and installed models
 - `GET /api/config` — public runtime configuration
-- `POST /api/chat` — non-streaming chat
-- `POST /api/chat/stream` — server-sent event stream
+- `GET /api/models` — installed local models
+- `GET /api/memory` and `POST /api/memory` — local memory management
+- `GET /api/documents` and `POST /api/documents` — local document library
+- `GET /api/activity` — recent tool names and outcomes
+- `POST /api/chat/stream` — agent chat over server-sent events
 
-The app binds to `127.0.0.1` by default. It is not exposed to your network.
+The app binds to `127.0.0.1` by default. It is not exposed to your network. Public web search sends the query to the search provider; uploaded documents and chat history remain local.
 
 ## Current scope
 
-This is the first runnable local core and interface, not a completed OpenUltron replacement. It currently provides local chat and streaming only. Voice, vision, long-term memory, browser control and desktop automation are not yet integrated. They will be added as separate modules with explicit permissions and tests.
+JARVIS now has local chat, browser-based voice, Ollama vision input, explicit persistent memory, local document retrieval, public web search, read-only skills and a bounded allow-listed tool loop. It is still not a complete feature-for-feature OpenUltron replacement. Local speech recognition/synthesis, broader connectors, browser automation and desktop control remain future work and will need explicit permissions and tests.
