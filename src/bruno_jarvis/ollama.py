@@ -129,7 +129,7 @@ class OllamaClient:
             r"^(?:please\s+)?(?:search(?:\s+up|\s+for)?|google)\s+(.+?)(?:\s+(?:on|using)\s+google)?$",
             normalised,
         )
-        if google_search and re.search(r"\b(?:search|google)\b", normalised):
+        if google_search and re.search(r"\b(?:search|google)\b", normalised) and not re.search(r"\bon\s+chat\s*gpt$", normalised):
             query = google_search.group(1).strip()
             if query and query not in {"google", "search"}:
                 url = "https://www.google.com/search?q=" + quote(query)
