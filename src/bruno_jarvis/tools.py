@@ -145,6 +145,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "pilot_move",
+            "description": "Move the mouse pointer to a visible coordinate in the latest screenshot without clicking. Requires AI Pilot to be armed.",
+            "parameters": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "pilot_click",
             "description": "Click a visible screen coordinate based on the latest screenshot. Coordinates use the screenshot pixel dimensions.",
             "parameters": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]},
@@ -215,8 +223,8 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "open_application",
-            "description": "Open one of the fixed, allow-listed Windows applications: calculator, notepad, paint or task manager. Never pass a command or executable path.",
-            "parameters": {"type": "object", "properties": {"app_name": {"type": "string", "enum": ["calculator", "notepad", "paint", "task_manager"]}}, "required": ["app_name"]},
+            "description": "Open one of the fixed, allow-listed Windows applications: calculator, notepad, paint, task manager or Windows Settings. Never pass a command or executable path.",
+            "parameters": {"type": "object", "properties": {"app_name": {"type": "string", "enum": ["calculator", "notepad", "paint", "task_manager", "settings"]}}, "required": ["app_name"]},
         },
     },
     {
@@ -270,6 +278,11 @@ def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
         if type(element_id) is not int:
             raise ValueError("element_id must be an integer.")
         return desktop_pilot.click_element(element_id)
+    if name == "pilot_move":
+        x, y = arguments.get("x"), arguments.get("y")
+        if type(x) is not int or type(y) is not int:
+            raise ValueError("x and y must be integer coordinates.")
+        return desktop_pilot.move(x, y)
     if name == "pilot_click":
         x, y = arguments.get("x"), arguments.get("y")
         if type(x) is not int or type(y) is not int:
