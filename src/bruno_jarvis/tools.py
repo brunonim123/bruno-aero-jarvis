@@ -1,6 +1,6 @@
 """Small, explicit allow-list of safe local assistant tools.
 
-No shell execution, arbitrary Python, network access, or unrestricted file access.
+No shell execution, arbitrary Python, or unrestricted file access. Web search is explicit and public.
 """
 
 from __future__ import annotations
@@ -66,8 +66,17 @@ def search_web(query: str) -> dict[str, Any]:
     if not clean or len(clean) > 300:
         raise ValueError("Search query must contain 1 to 300 characters.")
     results = DDGS(timeout=10).text(clean, max_results=5)
-    return {"query": clean, "results": [\n        {"title": item.get("title", ""), "url": item.get("href", ""), "snippet": item.get("body", "")}\n        for item in results\n    ]}
-
+    return {
+        "query": clean,
+        "results": [
+            {
+                "title": item.get("title", ""),
+                "url": item.get("href", ""),
+                "snippet": item.get("body", ""),
+            }
+            for item in results
+        ],
+    }
 
 def system_info() -> dict[str, str]:
     return {
