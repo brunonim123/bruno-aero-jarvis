@@ -3,6 +3,8 @@ from __future__ import annotations
 import asyncio
 import unittest
 
+from fastapi.testclient import TestClient
+
 from bruno_jarvis.config import Settings
 from bruno_jarvis.models import ChatRequest, Message
 from bruno_jarvis.ollama import OllamaClient
@@ -11,6 +13,24 @@ from bruno_jarvis.skills import list_skills, load_skill
 from bruno_jarvis.documents import add_document
 from bruno_jarvis.desktop import open_application, open_website
 from bruno_jarvis.transcription import transcribe_audio
+from bruno_jarvis.app import app
+
+
+
+class LocalApiSecurityTests(unittest.TestCase):
+    def test_rejects_nonlocal_host(self) -> None:
+        with TestClient(app) as client:
+            response = client.get("/", headers={"host": "attacker.example"})
+            self.assertEqual(response.status_code, 400)
+
+    def test_rejects_cross_origin_post(self) -> None:
+        with TestClient(app) as client:
+            response = client.post(
+                "/api/memory",
+                json={"text": "test"},
+                headers={"origin": "https://attacker.example"},
+            )
+            self.assertEqual(response.status_code, 403)
 
 
 class RequestModelTests(unittest.TestCase):
