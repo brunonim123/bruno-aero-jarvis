@@ -19,6 +19,8 @@ try {
     exit 1
 }
 
+if (-not $env:JARVIS_NUM_CTX) { $env:JARVIS_NUM_CTX = "8192" }
+
 $model = if ($env:JARVIS_MODEL) { $env:JARVIS_MODEL } else { "qwen3.5:2b" }
 $models = (ollama list 2>$null | Out-String)
 if ($models -notmatch [regex]::Escape($model)) {
@@ -55,7 +57,7 @@ for ($i = 0; $i -lt 40; $i++) {
     try {
         $version = Invoke-RestMethod "http://127.0.0.1:8765/api/version" -TimeoutSec 2
         $health = Invoke-RestMethod "http://127.0.0.1:8765/api/health" -TimeoutSec 2
-        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-local-whisper-pilot-v6") {
+        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-voice-context-v7") {
             $ready = $true
             break
         }
