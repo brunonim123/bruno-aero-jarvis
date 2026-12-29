@@ -20,6 +20,7 @@ from .models import ChatRequest, MemoryRequest
 from .memory import add_memory, delete_memory, list_memories
 from .ollama import OllamaClient, OllamaError
 from .speech import synthesize_speech
+from .tools import system_info
 from .transcription import transcribe_audio
 from .models import SpeechRequest
 
@@ -170,6 +171,11 @@ async def remove_document(document_id: str):
     if not delete_document(document_id):
         raise HTTPException(status_code=404, detail="Document not found")
     return {"deleted": True}
+
+
+@app.get("/api/system")
+async def system_status():
+    return await asyncio.to_thread(system_info)
 
 
 @app.get("/api/health")
