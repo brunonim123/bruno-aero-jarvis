@@ -20,18 +20,18 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 ## What works in the first version
 
 - Local Ollama connection with a reused asynchronous HTTP client.
-- Streaming responses, rather than waiting for the entire answer.
+- Server-sent-event chat transport with visible agent tool-activity updates.
 - Configurable context/output limits and model selection.
 - Responsive aerospace-style browser interface with local session history.
 - Browser voice input/output where supported, selectable installed models, and a stop-generation control.
 - Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
-- Bounded Ollama tool-calling loop with a strict allow-list: calculator, local time, basic system information and read-only skills.
+- Bounded Ollama tool-calling loop with a strict allow-list: calculator, local time, basic system information, public web search, local document search and read-only skills.
 - Local image input for Ollama vision models (PNG, JPEG and WebP, 5 MB maximum); the UI can select an installed vision model.
 - Local document library for TXT, Markdown, CSV, JSON and PDF files, with bounded text extraction and agent-searchable snippets.
 - Tool arguments are validated and unknown tools are rejected; no model-generated shell or Python execution.
 - Public web search is available when useful; only the search query is sent to the search provider.
-- A local document library supports TXT, Markdown, CSV, JSON and PDF extraction/search.
 - Export and clear conversation controls.
+- Local tool activity log records tool names and outcomes without arguments or returned content.
 - Local-only binding to `127.0.0.1` by default.
 - Repeatable latency/throughput benchmark script.
 
@@ -39,9 +39,9 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 1. Import and preserve the complete OpenUltron source tree and its capabilities.
 2. Benchmark the upstream app and this core on the target laptop.
-3. Add voice input/output and vision as optional, lazy-loaded modules.
-4. Add persistent memory with transparent controls.
-5. Add a permissioned tool system and desktop integrations.
+3. Add genuinely local speech recognition and speech synthesis as optional modules.
+4. Expand the tool and skill ecosystem with explicit permission and approval gates.
+5. Integrate safe, read-only browser and desktop capabilities before any write-capable automation.
 6. Profile and optimise each subsystem without silently removing features.
 
 ## Performance discipline
@@ -62,4 +62,4 @@ This project is based on [Open Ultron](https://github.com/codeWithNitish01/OpenU
 
 ## Scope and safety
 
-This first version is a local assistant core, not yet a complete OpenUltron replacement. Browser speech input/output and explicit local notes memory are included. Vision, browser automation and desktop control are not yet integrated. Future actions that affect files, accounts, messages or system settings must require clear user confirmation. Model output is never executed as a shell command automatically.
+This is an independent local assistant core inspired by OpenUltron, not yet a complete feature-for-feature replacement. Browser speech input/output, optional Ollama vision, local notes and document memory, public web search, skills and a bounded tool loop are included. Browser automation and desktop control are not yet integrated. Future actions that affect files, accounts, messages or system settings must require clear user confirmation. Model output is never executed as a shell command automatically.
