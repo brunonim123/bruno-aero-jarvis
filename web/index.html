@@ -36,7 +36,7 @@ footer{margin-top:18px}
 <body><div class="shell">
 <header><div class="brand">BRUNO <span>AERO</span> / JARVIS</div><div class="status"><i class="dot" id="dot"></i><span id="status">CONNECTING TO LOCAL CORE</span></div></header>
 <main>
-<aside class="side"><div class="side-title">SESSION</div><button id="newChat">＋ New conversation</button><button id="saveChat">↓ Export conversation</button><button id="clearChat">× Clear local history</button><button id="addMemory">＋ Save a memory</button><button id="viewMemory">▤ Manage memories</button><button id="uploadDocument">＋ Add document</button><button id="viewDocuments">▤ Document library</button><button id="viewActivity">◷ Agent activity</button><input id="documentFile" type="file" accept=".txt,.md,.csv,.json,.pdf" hidden><div class="side-title" style="margin-top:24px">LOCAL SYSTEM</div><p>Inference runs through your local Ollama service. Public web search sends the query to the search provider. Uploaded documents are stored locally on this PC; conversation history is stored in this browser only.</p><p id="runtime">Checking runtime…</p><p id="systemStats">System telemetry loading…</p><div class="side-title" style="margin-top:24px">AI PILOT</div><button id="pilotArm">▶ Arm AI Pilot</button><button id="pilotStop" disabled>■ Emergency stop</button><p id="pilotInfo">Disarmed · Desktop control is off</p><p class="side-title">LIVE SCREEN PREVIEW</p><img id="pilotPreview" alt="Local desktop preview appears when AI Pilot inspects the screen" style="width:100%;border:1px solid #263545;border-radius:7px;background:#080b10;display:none"><p id="pilotPreviewLabel">No screen captured</p><div class="side-title" style="margin-top:24px">VOICE</div><button id="voiceToggle">◉ Start always-on JARVIS</button><p id="voiceInfo">Wake word: “Jarvis” · Browser microphone starts after permission</p></aside>
+<aside class="side"><div class="side-title">SESSION</div><button id="newChat">＋ New conversation</button><button id="saveChat">↓ Export conversation</button><button id="clearChat">× Clear local history</button><button id="addMemory">＋ Save a memory</button><button id="viewMemory">▤ Manage memories</button><button id="uploadDocument">＋ Add document</button><button id="viewDocuments">▤ Document library</button><button id="viewActivity">◷ Agent activity</button><input id="documentFile" type="file" accept=".txt,.md,.csv,.json,.pdf" hidden><div class="side-title" style="margin-top:24px">LOCAL SYSTEM</div><p>Inference runs through your local Ollama service. Public web search sends the query to the search provider. Uploaded documents are stored locally on this PC; conversation history is stored in this browser only.</p><p id="runtime">Checking runtime…</p><p id="systemStats">System telemetry loading…</p><div class="side-title" style="margin-top:24px">AI PILOT</div><button id="pilotArm">▶ Arm AI Pilot</button><button id="pilotStop" disabled>■ Emergency stop</button><p id="pilotInfo">Disarmed · Desktop control is off</p><p class="side-title">LIVE SCREEN PREVIEW</p><img id="pilotPreview" alt="Local desktop preview appears when AI Pilot inspects the screen" style="width:100%;border:1px solid #263545;border-radius:7px;background:#080b10;display:none"><p id="pilotPreviewLabel">No screen captured</p><div class="side-title" style="margin-top:24px">VOICE</div><button id="voiceToggle">◉ Start continuous listening</button><p id="voiceInfo">Continuous listening · Microphone starts after permission</p></aside>
 <section class="workspace">
 <div class="intro"><div class="eyebrow">LOCAL INTELLIGENCE SYSTEM</div><h1>JARVIS</h1><p id="subtitle">Initialising local model connection…</p></div>
 <section id="messages" aria-live="polite"><div class="hint" id="empty">BRUNO AERO JARVIS is standing by.<br>Ask a question to begin.</div></section>
@@ -50,7 +50,7 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify(history.slice(-80)
 function render(role,text){$('#empty')?.remove();const box=document.createElement('article');box.className='msg '+role;const who=document.createElement('div');who.className='who';who.textContent=role==='user'?'YOU':'JARVIS';const body=document.createElement('div');body.className='body';body.textContent=text;box.append(who,body);messagesEl.append(box);messagesEl.scrollTop=messagesEl.scrollHeight;return body}
 function loadHistory(){try{const parsed=JSON.parse(localStorage.getItem(STORE)||'[]');if(Array.isArray(parsed)){history=parsed.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').slice(-80);for(const m of history)render(m.role,m.content)}}catch{history=[]}}
 function setBusy(v){busy=v;send.disabled=v;stop.disabled=!v;send.textContent=v?'WAIT…':'SEND'}
-function setVoiceButton(){$('#voiceToggle').textContent=wakeListening?'■ Stop always-on listening':'◉ Start always-on JARVIS';$('#voiceToggle').classList.toggle('active',wakeListening);$('#mic').disabled=true;$('#mic').textContent='🎙 Wake word: '+(wakeListening?'ON':'OFF')}
+function setVoiceButton(){$('#voiceToggle').textContent=wakeListening?'■ Stop always-on listening':'◉ Start continuous listening';$('#voiceToggle').classList.toggle('active',wakeListening);$('#mic').disabled=true;$('#mic').textContent='🎙 Wake word: '+(wakeListening?'ON':'OFF')}
 async function speak(text){if(!voiceReplies)return;const clean=String(text||'').trim();if(!clean)return;if('speechSynthesis'in window){speechSynthesis.cancel();activeAudio?.pause();activeAudio=null;if(activeAudioUrl){URL.revokeObjectURL(activeAudioUrl);activeAudioUrl=null}const voices=speechSynthesis.getVoices();const british=voices.filter(v=>/^en-GB/i.test(v.lang));const voice=british.find(v=>/natural|online/i.test(v.name))||british.find(v=>/microsoft|google/i.test(v.name))||british[0];if(voice){const utterance=new SpeechSynthesisUtterance(clean);utterance.voice=voice;utterance.lang='en-GB';utterance.rate=0.96;utterance.pitch=0.88;utterance.volume=1;speechSynthesis.speak(utterance);$('#voiceInfo').textContent='Voice active · '+voice.name;return}}try{const r=await fetch('/api/voice/speak',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:clean.slice(0,3000)})});if(!r.ok)throw Error('Local voice unavailable');const blob=await r.blob(),url=URL.createObjectURL(blob);activeAudioUrl=url;activeAudio=new Audio(url);activeAudio.onended=()=>{URL.revokeObjectURL(url);activeAudioUrl=null};await activeAudio.play();$('#voiceInfo').textContent='Windows voice active'}catch(e){$('#voiceInfo').textContent='No speech voice is available in this browser or Windows.'}}
 async function check(){try{const r=await fetch('/api/health');const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Ollama unavailable');$('#dot').classList.add('on');$('#status').textContent='LOCAL CORE ONLINE';$('#subtitle').textContent='Connected · '+d.configured_model;$('#runtime').textContent='Ollama online · '+d.installed_models.length+' model(s) installed';$('#modelLabel').textContent='MODEL '+d.configured_model.toUpperCase();const sr=await fetch('/api/system');if(sr.ok){const sys=await sr.json();const gpu=sys.gpu_name?sys.gpu_name+' · VRAM '+sys.gpu_vram_used_percent+'% · GPU '+sys.gpu_utilization_percent+'%':'GPU telemetry unavailable';$('#systemStats').textContent='CPU '+sys.cpu_load_percent+'% · RAM '+sys.memory_used_percent+'% · '+gpu}const mr=await fetch('/api/models');if(mr.ok){const md=await mr.json(),selected=modelSelect.value;modelSelect.replaceChildren();for(const name of md.models){const op=document.createElement('option');op.value=name;op.textContent=name;modelSelect.append(op)}if(md.models.includes(selected))modelSelect.value=selected;else if(md.models.includes(md.default))modelSelect.value=md.default}}catch(e){$('#dot').classList.remove('on');$('#status').textContent='LOCAL CORE OFFLINE';$('#subtitle').textContent='Start Ollama to connect your local AI model.';$('#runtime').textContent='Ollama is not responding at 127.0.0.1:11434';$('#modelLabel').textContent='MODEL OFFLINE'}}
 async function submit(){if(busy)return;const text=input.value.trim();if(!text)return;history.push({role:'user',content:text,...(pendingImages.length?{images:pendingImages}: {})});render('user',text+(pendingImages.length?' [image attached]':''));input.value='';save();setBusy(true);controller=new AbortController();const out=render('assistant');let answer='';const requestMessages=history.map(m=>({...m}));pendingImages=[];$('#imageLabel').textContent='';try{const r=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:requestMessages,model:modelSelect.value||null,pilot_mode:pilotArmed}),signal:controller.signal});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.detail||'Request failed: '+r.status)}const reader=r.body.getReader(),decoder=new TextDecoder();let buffer='';while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const chunks=buffer.split('\n\n');buffer=chunks.pop()||'';for(const chunk of chunks){const lines=chunk.split('\n');const dataLine=lines.find(x=>x.startsWith('data: '));if(!dataLine)continue;const raw=dataLine.slice(6);if(raw==='[DONE]')continue;let item;try{item=JSON.parse(raw)}catch{continue}const errorEvent=lines.some(x=>x.trim()==='event: error');if(errorEvent||item.error)throw Error(item.error||'The local AI request failed.');if(item.status){$('#subtitle').textContent=item.status}if(item.pilot_screen?.image_base64){$('#pilotPreview').src='data:image/jpeg;base64,'+item.pilot_screen.image_base64;$('#pilotPreview').style.display='block';$('#pilotPreviewLabel').textContent='Live local screen · visible only in this interface'}if(item.message?.content){answer+=item.message.content;out.textContent=answer;messagesEl.scrollTop=messagesEl.scrollHeight}}}if(answer){history.push({role:'assistant',content:answer});save();speak(answer);$('#subtitle').textContent='Connected · '+(modelSelect.value||'local model')}else if(!answer)out.textContent='No response returned.'}catch(e){if(e.name==='AbortError'){out.textContent=answer?answer+'\n\n[Generation stopped.]':'[Generation stopped.]';if(answer){history.push({role:'assistant',content:answer});save()}}else{out.textContent='Connection error: '+e.message;out.classList.add('error');history.pop();save()}}finally{controller=null;setBusy(false);input.focus();if(wakePendingCommand){const queued=wakePendingCommand;wakePendingCommand='';dispatchWakeCommand(queued)}}}
@@ -79,7 +79,7 @@ function stopWakeWord(){
  try{wakeAbort?.abort()}catch{}wakeAbort=null;
  try{if(wakeRecorder&&wakeRecorder.state!=='inactive')wakeRecorder.stop()}catch{}wakeRecorder=null;
  if(wakeStream){for(const track of wakeStream.getTracks())track.stop();wakeStream=null}
- setVoiceButton();$('#voiceInfo').textContent='Microphone stopped. JARVIS is no longer listening.';
+ setVoiceButton();$('#voiceInfo').textContent='Microphone stopped. Continuous listening is off.';
 }
 function dispatchWakeCommand(command){
  const clean=String(command||'').trim();if(!clean)return;
@@ -88,15 +88,8 @@ function dispatchWakeCommand(command){
 }
 function processWakeTranscript(raw){
  const heard=String(raw||'').trim().replace(/[.!?]+$/,'');if(!heard)return;
- const match=heard.match(/^(?:(?:hey|ok|okay)\s+)?jarvis\b[\s,:-]*(.*)$/i);
- const now=Date.now();
- if(match){
-  const command=match[1].trim();
-  if(command){wakePendingUntil=0;dispatchWakeCommand(command)}
-  else{wakePendingUntil=now+10000;$('#voiceInfo').textContent='Wake word detected. Say your command now.'}
-  return;
- }
- if(now<wakePendingUntil){wakePendingUntil=0;dispatchWakeCommand(heard)}
+ // No wake phrase: every clear speech segment is sent to the assistant.
+ dispatchWakeCommand(heard);
 }
 async function transcribeWakeSegment(blob,generation){
  if(!blob||blob.size<250||generation!==wakeGeneration)return;
@@ -108,7 +101,7 @@ async function transcribeWakeSegment(blob,generation){
   if(!response.ok){if(response.status!==422&&generation===wakeGeneration)$('#voiceInfo').textContent='Speech recognition error: '+(result.detail||response.status);return}
   if(generation===wakeGeneration&&wakeListening&&result.text)processWakeTranscript(result.text);
  }catch(error){if(error.name!=='AbortError'&&generation===wakeGeneration)$('#voiceInfo').textContent='Local speech recognition failed: '+error.message}
- finally{if(wakeAbort===controller)wakeAbort=null;if(generation===wakeGeneration&&wakeListening)$('#voiceInfo').textContent='MICROPHONE ACTIVE · Say “Jarvis” followed by a command.'}
+ finally{if(wakeAbort===controller)wakeAbort=null;if(generation===wakeGeneration&&wakeListening)$('#voiceInfo').textContent='MICROPHONE ACTIVE · Continuous speech detection is on.'}
 }
 async function runWakeLoop(generation){
  while(wakeListening&&generation===wakeGeneration){
@@ -138,7 +131,7 @@ async function runWakeLoop(generation){
 async function startWakeWord(){
  if(wakeListening)return;
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){
-  $('#voiceInfo').textContent='Microphone capture is unsupported. Open JARVIS in the latest Chrome or Edge.';return;
+  $('#voiceInfo').textContent='Microphone capture is unsupported. Open this page in the latest Chrome or Edge.';return;
  }
  const generation=++wakeGeneration;
  try{
@@ -149,7 +142,7 @@ async function startWakeWord(){
   const audioTrack=stream.getAudioTracks()[0];
   if(audioTrack)audioTrack.addEventListener('ended',()=>{if(generation===wakeGeneration&&wakeListening){wakeListening=false;wakeStream=null;setVoiceButton();$('#voiceInfo').textContent='Microphone disconnected. Press Start always-on JARVIS to reconnect.'}});
   wakeListening=true;setVoiceButton();
-  $('#voiceInfo').textContent='MICROPHONE ACTIVE · Local Whisper wake-word detection · Say “Jarvis” followed by a command.';
+  $('#voiceInfo').textContent='MICROPHONE ACTIVE · Continuous speech detection is on.';
   runWakeLoop(generation);
  }catch(error){
   if(generation!==wakeGeneration)return;
