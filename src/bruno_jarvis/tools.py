@@ -12,6 +12,8 @@ import platform
 from datetime import datetime, timezone
 from typing import Any
 
+from .skills import list_skills, load_skill
+
 _ALLOWED_BINOPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -96,6 +98,26 @@ TOOL_SPECS: list[dict[str, Any]] = [
             "parameters": {"type": "object", "properties": {}},
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_skills",
+            "description": "List the installed read-only JARVIS skills.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "load_skill",
+            "description": "Load instructions for an installed skill when a task benefits from a specialised workflow.",
+            "parameters": {
+                "type": "object",
+                "properties": {"skill_id": {"type": "string", "enum": ["aerospace_research", "software_engineering", "content_creation"]}},
+                "required": ["skill_id"],
+            },
+        },
+    },
 ]
 
 
@@ -111,4 +133,11 @@ def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
         return local_time()
     if name == "get_system_info":
         return system_info()
+    if name == "list_skills":
+        return {"skills": list_skills()}
+    if name == "load_skill":
+        skill_id = arguments.get("skill_id")
+        if not isinstance(skill_id, str):
+            raise ValueError("skill_id must be text.")
+        return load_skill(skill_id)
     raise ValueError(f"Tool '{name}' is not available.")
