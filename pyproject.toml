@@ -23,6 +23,8 @@ dependencies = [
   "av>=11,<19",
   "pyttsx3>=2.90; sys_platform == 'win32'",
   "pyautogui>=0.9.54; sys_platform == 'win32'",
+  "Pillow>=11,<13; sys_platform == 'win32'",
+  "pyscreeze>=1.0.1,<2; sys_platform == 'win32'",
   "pywinauto>=0.6.9; sys_platform == 'win32'",
 ]
 
