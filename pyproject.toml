@@ -17,6 +17,7 @@ dependencies = [
   "ddgs>=9.0,<10",
   "python-multipart>=0.0.9,<1",
   "pypdf>=5,<7",
+  "pyttsx3>=2.90; sys_platform == 'win32',
 ]
 
 [project.scripts]
