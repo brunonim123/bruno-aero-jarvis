@@ -18,6 +18,14 @@ class OllamaError(RuntimeError):
     """Raised when the local Ollama service cannot complete a request."""
 
 
+def _tool_call_unsupported(status_code: int, detail: str) -> bool:
+    text = detail.lower()
+    return status_code in {400, 404, 422} and "tool" in text and any(
+        phrase in text
+        for phrase in ("does not support", "not supported", "unsupported", "unknown field", "invalid tools")
+    )
+
+
 class OllamaClient:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -115,6 +123,14 @@ class OllamaClient:
                 )
                 response.raise_for_status()
                 payload = response.json()
+            except httpx.HTTPStatusError as exc:
+                if _tool_call_unsupported(exc.response.status_code, exc.response.text):
+                    yield {"status": "This model does not support tool calls; continuing with normal local chat."}
+                    async for item in self.stream(working, model, temperature, num_predict):
+                        if item.get("message", {}).get("content"):
+                            yield item
+                    return
+                raise OllamaError(f"Ollama tool-routing request failed: {exc}") from exc
             except (httpx.HTTPError, ValueError) as exc:
                 raise OllamaError(f"Ollama tool-routing request failed: {exc}") from exc
             message = payload.get("message") or {}
