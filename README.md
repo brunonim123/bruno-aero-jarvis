@@ -23,7 +23,7 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Server-sent-event chat transport with visible agent tool-activity updates.
 - Configurable context/output limits and model selection.
 - Live CPU, RAM and optional NVIDIA GPU telemetry in the interface.
-- **AI Pilot mode (Windows):** a user-armed, vision-model-driven desktop controller with screenshot feedback, bounded mouse/keyboard input, password-field refusal, risky-control blocking, an emergency stop and action-rate limits.
+- **AI Pilot mode (Windows):** a user-armed, vision-model-driven desktop controller with screenshot feedback, Windows UI Automation control discovery, bounded mouse/keyboard input, password-field refusal, risky-control blocking, an emergency stop and action-rate limits.
 - Responsive aerospace-style browser interface with local session history.
 - Local Whisper speech recognition (first use downloads the small English model), offline Windows SAPI speech output when available (browser fallback), selectable installed models, and a stop-generation control.
 - Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
