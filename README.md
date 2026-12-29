@@ -23,6 +23,7 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Server-sent-event chat transport with visible agent tool-activity updates.
 - Configurable context/output limits and model selection.
 - Live CPU, RAM and optional NVIDIA GPU telemetry in the interface.
+- **AI Pilot mode (Windows):** a user-armed, vision-model-driven desktop controller with screenshot feedback, bounded mouse/keyboard input, password-field refusal, risky-control blocking, an emergency stop and action-rate limits.
 - Responsive aerospace-style browser interface with local session history.
 - Local Whisper speech recognition (first use downloads the small English model), offline Windows SAPI speech output when available (browser fallback), selectable installed models, and a stop-generation control.
 - Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
@@ -40,7 +41,8 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 
 1. Import and preserve the complete OpenUltron source tree and its capabilities.
 2. Benchmark the upstream app and this core on the target laptop.
-3. Improve speech quality, latency and optional GPU acceleration.
+3. Expand AI Pilot with stronger Windows UI Automation, verified browser workflows and task-level approval checkpoints.
+4. Improve speech quality, latency and optional GPU acceleration.
 4. Expand the tool and skill ecosystem with explicit permission and approval gates.
 5. Integrate safe, read-only browser automation and carefully scoped desktop workflows before any write-capable automation.
 6. Profile and optimise each subsystem without silently removing features.
