@@ -101,6 +101,7 @@ function processWakeTranscript(raw){
 async function transcribeWakeSegment(blob,generation){
  if(!blob||blob.size<150||generation!==wakeGeneration)return;
  const data=new FormData();data.append('file',blob,'jarvis-mic.webm');
+ $('#voiceInfo').textContent='Listening · local speech recognition processing…';
  const controller=new AbortController();wakeAbort=controller;
  try{
   const response=await fetch('/api/voice/transcribe',{method:'POST',body:data,signal:controller.signal});
@@ -144,7 +145,7 @@ async function startWakeWord(){
   $('#voiceInfo').textContent='Requesting microphone permission…';
   wakeStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
   wakeListening=true;const generation=++wakeGeneration;setVoiceButton();
-  $('#voiceInfo').textContent='Local wake-word listening active · say “Jarvis” followed by a command. Keep this tab open.';
+  $('#voiceInfo').textContent='Local wake-word listening active · first transcription may take longer while Whisper loads. Say “Jarvis” followed by a command.';
   runWakeLoop(generation);
  }catch(error){
   if(wakeStream){for(const track of wakeStream.getTracks())track.stop();wakeStream=null}
@@ -155,7 +156,7 @@ async function startWakeWord(){
 
 
 
-async function setPilot(arm){const button=$('#pilotArm'),stopButton=$('#pilotStop');button.disabled=true;stopButton.disabled=true;try{const r=await fetch(arm?'/api/pilot/arm':'/api/pilot/disarm',{method:'POST'});const d=await r.json();if(!r.ok)throw Error(d.detail||'Pilot request failed');pilotArmed=!!d.armed;button.textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';button.classList.toggle('active',pilotArmed);stopButton.disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 60 actions/min max':'DISARMED · Desktop input blocked';if(pilotArmed){const vision=[...modelSelect.options].find(o=>o.value==='qwen2.5vl:7b');if(vision)modelSelect.value=vision.value;$('#subtitle').textContent='AI Pilot armed · local vision model'}else{$('#subtitle').textContent='AI Pilot stopped'}}catch(e){$('#pilotInfo').textContent='Pilot error: '+e.message}finally{button.disabled=false;stopButton.disabled=!pilotArmed}}
+async function setPilot(arm){const button=$('#pilotArm'),stopButton=$('#pilotStop');button.disabled=true;stopButton.disabled=true;try{const r=await fetch(arm?'/api/pilot/arm':'/api/pilot/disarm',{method:'POST'});const d=await r.json();if(!r.ok)throw Error(d.detail||'Pilot request failed');pilotArmed=!!d.armed;button.textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';button.classList.toggle('active',pilotArmed);stopButton.disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 60 actions/min max':'DISARMED · Desktop input blocked';if(pilotArmed){$('#subtitle').textContent='AI Pilot armed · using selected local model for vision and tool routing'}else{$('#subtitle').textContent='AI Pilot stopped'}}catch(e){$('#pilotInfo').textContent='Pilot error: '+e.message}finally{button.disabled=false;stopButton.disabled=!pilotArmed}}
 async function syncPilot(){try{const r=await fetch('/api/pilot/status');if(!r.ok)return;const d=await r.json();pilotArmed=!!d.armed;$('#pilotArm').textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';$('#pilotArm').classList.toggle('active',pilotArmed);$('#pilotStop').disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 60 actions/min max':'DISARMED · Desktop input blocked'}catch(e){$('#pilotInfo').textContent='Could not read AI Pilot status'}}
 $('#pilotArm').addEventListener('click',()=>setPilot(true));
 $('#pilotStop').addEventListener('click',()=>{controller?.abort();setPilot(false)});
