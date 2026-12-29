@@ -6,6 +6,7 @@ import unittest
 from bruno_jarvis.config import Settings
 from bruno_jarvis.models import ChatRequest
 from bruno_jarvis.ollama import OllamaClient
+from bruno_jarvis.tools import calculate, execute_tool
 
 
 class RequestModelTests(unittest.TestCase):
@@ -21,6 +22,20 @@ class RequestModelTests(unittest.TestCase):
     def test_empty_message_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             ChatRequest(messages=[{"role": "user", "content": ""}])
+
+
+
+class SafeToolTests(unittest.TestCase):
+    def test_calculator(self) -> None:
+        self.assertEqual(calculate("(12 + 8) * 3")["result"], 60)
+
+    def test_calculator_rejects_code(self) -> None:
+        with self.assertRaises((ValueError, SyntaxError)):
+            calculate("open('/etc/passwd').read()")
+
+    def test_unknown_tool_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            execute_tool("shell_exec", {"command": "whoami"})
 
 
 class OllamaPayloadTests(unittest.TestCase):
