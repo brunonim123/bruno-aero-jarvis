@@ -28,7 +28,7 @@ if ($models -notmatch [regex]::Escape($model)) {
 }
 
 Write-Host "Preparing JARVIS environment..." -ForegroundColor Cyan
-uv sync
+uv sync --python 3.12
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
 
 # Avoid silently talking to an older JARVIS process already bound to port 8765.
@@ -55,7 +55,7 @@ for ($i = 0; $i -lt 40; $i++) {
     try {
         $version = Invoke-RestMethod "http://127.0.0.1:8765/api/version" -TimeoutSec 2
         $health = Invoke-RestMethod "http://127.0.0.1:8765/api/health" -TimeoutSec 2
-        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-desktop-operator-v2") {
+        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-desktop-operator-v3") {
             $ready = $true
             break
         }
