@@ -76,6 +76,7 @@ class OllamaClient:
             "model": model or self.settings.model,
             "messages": prepared_messages,
             "stream": stream,
+            "think": False,
             "keep_alive": self.settings.keep_alive,
             "options": {
                 "temperature": temperature,
@@ -127,7 +128,7 @@ class OllamaClient:
             yield {"message": {"content": reply}, "done": True}
             return
 
-        if re.search(r"\b(can you|could you)\s+(control|move|use)\s+(my\s+)?(mouse|keyboard|desktop)\b", normalised):
+        if re.search(r"\b(can you|can u|could you|could u|are you able to)\s+(control|move|use)\s+(my\s+)?(mouse|keyboard|desktop)\b", normalised):
             reply = (
                 "Yes. AI Pilot is armed. Give me a specific task and I'll inspect the screen before acting."
                 if pilot_mode else
