@@ -56,9 +56,12 @@ class OllamaClient:
         num_predict: int | None,
         stream: bool,
     ) -> dict[str, Any]:
+        prepared_messages = list(messages)
+        if self.settings.system_prompt and not any(m.get("role") == "system" for m in prepared_messages):
+            prepared_messages.insert(0, {"role": "system", "content": self.settings.system_prompt})
         return {
             "model": model or self.settings.model,
-            "messages": messages,
+            "messages": prepared_messages,
             "stream": stream,
             "keep_alive": self.settings.keep_alive,
             "options": {
