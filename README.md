@@ -22,6 +22,7 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Local Ollama connection with a reused asynchronous HTTP client.
 - Server-sent-event chat transport with visible agent tool-activity updates.
 - Configurable context/output limits and model selection.
+- Live CPU, RAM and optional NVIDIA GPU telemetry in the interface.
 - Responsive aerospace-style browser interface with local session history.
 - Local Whisper speech recognition (first use downloads the small English model), offline Windows SAPI speech output when available (browser fallback), selectable installed models, and a stop-generation control.
 - Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
