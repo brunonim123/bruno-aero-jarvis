@@ -19,7 +19,7 @@ try {
     exit 1
 }
 
-if (-not $env:JARVIS_NUM_CTX) { $env:JARVIS_NUM_CTX = "8192" }
+$env:JARVIS_NUM_CTX = "8192"
 
 $model = if ($env:JARVIS_MODEL) { $env:JARVIS_MODEL } else { "qwen3.5:2b" }
 $models = (ollama list 2>$null | Out-String)
