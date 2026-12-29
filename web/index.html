@@ -160,7 +160,7 @@ async function setPilot(arm){const button=$('#pilotArm'),stopButton=$('#pilotSto
 async function syncPilot(){try{const r=await fetch('/api/pilot/status');if(!r.ok)return;const d=await r.json();pilotArmed=!!d.armed;$('#pilotArm').textContent=pilotArmed?'✓ Pilot armed':'▶ Arm AI Pilot';$('#pilotArm').classList.toggle('active',pilotArmed);$('#pilotStop').disabled=!pilotArmed;$('#pilotInfo').textContent=pilotArmed?'ARMED · Screen and mouse/keyboard actions enabled · 60 actions/min max':'DISARMED · Desktop input blocked'}catch(e){$('#pilotInfo').textContent='Could not read AI Pilot status'}}
 $('#pilotArm').addEventListener('click',()=>setPilot(true));
 $('#pilotStop').addEventListener('click',()=>{controller?.abort();setPilot(false)});
-window.addEventListener('pagehide',()=>{if(pilotArmed)navigator.sendBeacon('/api/pilot/disarm')});
+window.addEventListener('pagehide',()=>{stopWakeWord();if(pilotArmed)navigator.sendBeacon('/api/pilot/disarm')});
 setVoiceButton();loadHistory();check();syncPilot();setInterval(()=>{check();syncPilot()},20000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/assets/sw.js').catch(()=>{}));}
 </script></body></html>
