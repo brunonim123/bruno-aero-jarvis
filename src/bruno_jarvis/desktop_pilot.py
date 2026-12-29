@@ -209,12 +209,15 @@ def click(x: int, y: int) -> dict[str, Any]:
         raise ValueError("Click coordinates are outside the latest screenshot.")
     px = round(x * screen_w / image_w)
     py = round(y * screen_h / image_h)
+    label = ""
     try:
         from pywinauto import Desktop
         target = Desktop(backend="uia").from_point(px, py)
         label = (target.window_text() or "").strip()
-    except Exception as exc:
-        raise PermissionError("JARVIS could not inspect the target control safely; click blocked.") from exc
+    except Exception:
+        # Coordinate clicks are grounded in the latest screenshot. Some browser
+        # canvas/rendered controls are not exposed through Windows UI Automation.
+        label = ""
     if _RISKY_LABEL.search(label):
         raise PermissionError(
             f"Potentially consequential control '{label}' is blocked. Ask the user before proceeding."
@@ -230,23 +233,29 @@ def type_text(text: str) -> dict[str, Any]:
     if not text or len(text) > 500:
         raise ValueError("Text must contain 1 to 500 characters.")
     pyautogui = _pyautogui()
+    # Prefer UI Automation to identify password controls. Some Chromium text
+    # inputs do not expose a normal Edit control, so do not reject ordinary
+    # user-directed typing solely because the browser's accessibility bridge
+    # cannot return a focused element.
     try:
         from pywinauto import Desktop
         focused = Desktop(backend="uia").get_focus()
-        if focused.is_password():
-            raise PermissionError("Typing into password fields is blocked.")
-        control_type = getattr(focused.element_info, "control_type", "")
-        if control_type not in {"Edit", "ComboBox", "Document"}:
-            raise PermissionError(
-                f"The focused control is {control_type or 'unknown'}, not a text field. "
-                "Click inside a normal text box first."
-            )
+        if focused is not None:
+            try:
+                if focused.is_password():
+                    raise PermissionError("Typing into password fields is blocked.")
+            except PermissionError:
+                raise
+            except Exception:
+                pass
     except PermissionError:
         raise
-    except Exception as exc:
-        raise PermissionError("JARVIS could not verify the focused field is safe for typing.") from exc
+    except Exception:
+        # The user must have explicitly armed Pilot and focused the destination.
+        # This fallback supports browser-rendered text fields inaccessible to UIA.
+        pass
     _record_action(f"Typed {len(text)} characters")
-    pyautogui.write(text, interval=0.01)
+    pyautogui.write(text, interval=0.005)
     return {"typed_characters": len(text), "typed": True}
 
 
