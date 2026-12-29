@@ -20,6 +20,9 @@ try {
 }
 
 $env:JARVIS_NUM_CTX = "8192"
+$env:JARVIS_WHISPER_MODEL = "small.en"
+$env:JARVIS_WHISPER_DEVICE = "cuda"
+$env:JARVIS_WHISPER_COMPUTE_TYPE = "float16"
 
 $model = if ($env:JARVIS_MODEL) { $env:JARVIS_MODEL } else { "qwen3.5:2b" }
 $models = (ollama list 2>$null | Out-String)
@@ -57,7 +60,7 @@ for ($i = 0; $i -lt 40; $i++) {
     try {
         $version = Invoke-RestMethod "http://127.0.0.1:8765/api/version" -TimeoutSec 2
         $health = Invoke-RestMethod "http://127.0.0.1:8765/api/health" -TimeoutSec 2
-        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-voice-context-v7") {
+        if ($health.ok -and $version.build -eq "jarvis-2026-12-29-continuous-voice-v8") {
             $ready = $true
             break
         }
