@@ -23,3 +23,7 @@ jobs:
         run: uv run python -m compileall -q src scripts tests
       - name: Run tests
         run: uv run python -m unittest discover -s tests -v
+      - name: Build package
+        run: uv build
+      - name: Verify packaged skills
+        run: python -c "import glob, zipfile; z=zipfile.ZipFile(glob.glob('dist/*.whl')[0]); assert 'bruno_jarvis/skills/aerospace_research.md' in z.namelist()"
