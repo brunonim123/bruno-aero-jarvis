@@ -129,6 +129,22 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "pilot_elements",
+            "description": "List named buttons, text fields, links, tabs and other accessible controls in the active Windows window using UI Automation. Use after a screenshot to find exact targets.",
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "pilot_click_element",
+            "description": "Click a named accessible control by its id from the latest pilot_elements result. Controls with risky labels are blocked.",
+            "parameters": {"type": "object", "properties": {"element_id": {"type": "integer"}}, "required": ["element_id"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "pilot_click",
             "description": "Click a visible screen coordinate based on the latest screenshot. Coordinates use the screenshot pixel dimensions.",
             "parameters": {"type": "object", "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}}, "required": ["x", "y"]},
@@ -247,6 +263,13 @@ def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
         raise ValueError("Tool arguments must be a JSON object.")
     if name == "pilot_screenshot":
         return desktop_pilot.screenshot()
+    if name == "pilot_elements":
+        return desktop_pilot.elements()
+    if name == "pilot_click_element":
+        element_id = arguments.get("element_id")
+        if type(element_id) is not int:
+            raise ValueError("element_id must be an integer.")
+        return desktop_pilot.click_element(element_id)
     if name == "pilot_click":
         x, y = arguments.get("x"), arguments.get("y")
         if type(x) is not int or type(y) is not int:
