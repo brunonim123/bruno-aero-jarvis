@@ -119,9 +119,13 @@ class OllamaClient:
         last_user = next((m.get("content", "") for m in reversed(working) if m.get("role") == "user"), "")
         normalised = re.sub(r"\s+", " ", last_user).strip().lower()
 
+        if normalised in {"yo", "hey", "hello", "hi", "jarvis"}:
+            yield {"message": {"content": "Online. Standing by."}, "done": True}
+            return
+
         # Deterministic routing for explicit, low-risk launch requests. Do not ask a
         # small local model to decide whether an ordinary website/app is permitted.
-        launch_match = re.search(r"\b(?:can you|could you|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?(youtube|you tube|tiktok|google|github|wikipedia|settings|windows settings)\b", normalised)
+        launch_match = re.search(r"\b(?:can you|can u|could you|could u|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?(youtube|you tube|tiktok|google|github|wikipedia|settings|windows settings)\b", normalised)
         if launch_match:
             target = launch_match.group(1).replace(" ", "")
             if target in {"youtube", "youtub"}:
