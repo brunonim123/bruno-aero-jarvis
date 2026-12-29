@@ -22,7 +22,10 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Local Ollama connection with a reused asynchronous HTTP client.
 - Streaming responses, rather than waiting for the entire answer.
 - Configurable context/output limits and model selection.
-- Browser chat UI with connection status.
+- Responsive aerospace-style browser interface with local session history.
+- Browser voice input/output where supported, selectable installed models, and a stop-generation control.
+- Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
+- Export and clear conversation controls.
 - Local-only binding to `127.0.0.1` by default.
 - Repeatable latency/throughput benchmark script.
 
@@ -53,4 +56,4 @@ This project is based on [Open Ultron](https://github.com/codeWithNitish01/OpenU
 
 ## Scope and safety
 
-This first version is a local chat core, not yet a complete OpenUltron replacement. It does not currently include voice, vision, long-term memory, browser control or desktop automation. Future actions that affect files, accounts, messages or system settings must require clear user confirmation. Model output is never executed as a shell command automatically.
+This first version is a local assistant core, not yet a complete OpenUltron replacement. Browser speech input/output and explicit local notes memory are included. Vision, browser automation and desktop control are not yet integrated. Future actions that affect files, accounts, messages or system settings must require clear user confirmation. Model output is never executed as a shell command automatically.
