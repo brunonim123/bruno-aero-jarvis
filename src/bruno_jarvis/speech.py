@@ -30,7 +30,18 @@ def synthesize_speech(text: str) -> Path:
     output = AUDIO_DIR / f"{uuid.uuid4().hex}.wav"
     with _LOCK:
         engine = pyttsx3.init("sapi5")
-        engine.setProperty("rate", 178)
+        voices = engine.getProperty("voices") or []
+        preferred = None
+        for voice in voices:
+            details = " ".join(str(value) for value in [voice.name, voice.id, *getattr(voice, "languages", [])]).lower()
+            if any(tag in details for tag in ("en_gb", "en-gb", "english (united kingdom)", "hazel", "george", "ryan")):
+                preferred = voice.id
+                if "natural" in details or "hazel" in details or "ryan" in details:
+                    break
+        if preferred:
+            engine.setProperty("voice", preferred)
+        engine.setProperty("rate", 188)
+        engine.setProperty("volume", 1.0)
         engine.save_to_file(clean, str(output))
         engine.runAndWait()
         engine.stop()
