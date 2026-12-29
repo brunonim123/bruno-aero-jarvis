@@ -6,7 +6,7 @@ import unittest
 from bruno_jarvis.config import Settings
 from bruno_jarvis.models import ChatRequest, Message
 from bruno_jarvis.ollama import OllamaClient
-from bruno_jarvis.tools import calculate, execute_tool
+from bruno_jarvis.tools import calculate, execute_tool, system_info
 from bruno_jarvis.skills import list_skills, load_skill
 from bruno_jarvis.documents import add_document
 from bruno_jarvis.desktop import open_application, open_website
@@ -30,6 +30,11 @@ class RequestModelTests(unittest.TestCase):
 
 
 class SafeToolTests(unittest.TestCase):
+    def test_system_info_includes_resource_metrics(self) -> None:
+        info = system_info()
+        self.assertIn("cpu_load_percent", info)
+        self.assertIn("memory_used_percent", info)
+
     def test_calculator(self) -> None:
         self.assertEqual(calculate("(12 + 8) * 3")["result"], 60)
 
