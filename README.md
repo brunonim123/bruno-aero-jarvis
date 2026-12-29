@@ -37,6 +37,10 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Local-only binding to `127.0.0.1` by default.
 - Repeatable latency/throughput benchmark script.
 
+## OpenUltron foundation
+
+The complete upstream [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) repository is pinned at `vendor/OpenUltron` as a Git submodule so its Apache-2.0 source, license and notices remain intact. JARVIS is being extended around that foundation; the submodule is not yet a claim that every upstream feature has been ported into the BRUNO AERO interface. After cloning or pulling, initialise it with `git submodule update --init --recursive`.
+
 ## Development roadmap
 
 1. Import and preserve the complete OpenUltron source tree and its capabilities.
