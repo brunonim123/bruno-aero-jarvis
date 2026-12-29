@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import unittest
 
 from bruno_jarvis.config import Settings
@@ -26,18 +27,21 @@ class OllamaPayloadTests(unittest.TestCase):
     def test_stream_payload_uses_small_configured_defaults(self) -> None:
         settings = Settings(model="qwen3.5:2b", num_ctx=4096, num_predict=256)
         client = OllamaClient(settings)
-        payload = client._payload(
-            [{"role": "user", "content": "Hi"}],
-            None,
-            0.4,
-            None,
-            True,
-        )
-        self.assertEqual(payload["model"], "qwen3.5:2b")
-        self.assertTrue(payload["stream"])
-        self.assertEqual(payload["options"]["num_ctx"], 4096)
-        self.assertEqual(payload["options"]["num_predict"], 256)
-        self.assertEqual(payload["keep_alive"], "10m")
+        try:
+            payload = client._payload(
+                [{"role": "user", "content": "Hi"}],
+                None,
+                0.4,
+                None,
+                True,
+            )
+            self.assertEqual(payload["model"], "qwen3.5:2b")
+            self.assertTrue(payload["stream"])
+            self.assertEqual(payload["options"]["num_ctx"], 4096)
+            self.assertEqual(payload["options"]["num_predict"], 256)
+            self.assertEqual(payload["keep_alive"], "10m")
+        finally:
+            asyncio.run(client.close())
 
 
 if __name__ == "__main__":
