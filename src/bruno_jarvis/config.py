@@ -13,7 +13,7 @@ class Settings:
     vision_model: str = os.getenv("JARVIS_VISION_MODEL", "qwen2.5vl:7b")
     host: str = os.getenv("JARVIS_HOST", "127.0.0.1")
     port: int = int(os.getenv("JARVIS_PORT", "8765"))
-    num_ctx: int = int(os.getenv("JARVIS_NUM_CTX", "4096"))
+    num_ctx: int = int(os.getenv("JARVIS_NUM_CTX", "8192"))
     num_predict: int = int(os.getenv("JARVIS_NUM_PREDICT", "256"))
     keep_alive: str = os.getenv("JARVIS_KEEP_ALIVE", "30m")
     request_timeout: float = float(os.getenv("JARVIS_TIMEOUT", "180"))
