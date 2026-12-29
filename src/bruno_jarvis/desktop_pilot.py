@@ -21,7 +21,7 @@ _LAST_SCREEN_SIZE = (0, 0)
 _LAST_IMAGE_SIZE = (0, 0)
 _ELEMENTS: list[dict[str, Any]] = []
 _LAST_ACTION = "Pilot disarmed"
-_ALLOWED_KEYS = {"tab", "esc", "up", "down", "left", "right", "pageup", "pagedown"}
+_ALLOWED_KEYS = {"enter", "tab", "esc", "up", "down", "left", "right", "pageup", "pagedown"}
 _RISKY_LABEL = re.compile(
     r"\b(send|submit|publish|post|delete|remove|buy|pay|purchase|checkout|transfer|"
     r"install|uninstall|reset|shutdown|restart|sign out|log out|allow|grant|accept|agree)\b",
