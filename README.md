@@ -25,7 +25,8 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Responsive aerospace-style browser interface with local session history.
 - Browser voice input/output where supported, selectable installed models, and a stop-generation control.
 - Explicit user-controlled persistent memory stored locally on the PC and included in chat context.
-- Bounded Ollama tool-calling loop with a strict allow-list: calculator, local time and basic system information.
+- Bounded Ollama tool-calling loop with a strict allow-list: calculator, local time, basic system information and read-only skills.
+- Local image input for Ollama vision models (PNG, JPEG and WebP, 5 MB maximum); the UI can select an installed vision model.
 - Tool arguments are validated and unknown tools are rejected; no model-generated shell or Python execution.
 - Export and clear conversation controls.
 - Local-only binding to `127.0.0.1` by default.
