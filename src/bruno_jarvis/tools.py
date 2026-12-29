@@ -6,6 +6,7 @@ No shell execution, arbitrary Python, network access, or unrestricted file acces
 from __future__ import annotations
 
 import ast
+from ddgs import DDGS
 import math
 import operator
 import platform
@@ -60,6 +61,14 @@ def local_time() -> dict[str, str]:
     }
 
 
+def search_web(query: str) -> dict[str, Any]:
+    clean = query.strip()
+    if not clean or len(clean) > 300:
+        raise ValueError("Search query must contain 1 to 300 characters.")
+    results = DDGS(timeout=10).text(clean, max_results=5)
+    return {"query": clean, "results": [\n        {"title": item.get("title", ""), "url": item.get("href", ""), "snippet": item.get("body", "")}\n        for item in results\n    ]}
+
+
 def system_info() -> dict[str, str]:
     return {
         "operating_system": platform.platform(),
@@ -101,6 +110,14 @@ TOOL_SPECS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "search_web",
+            "description": "Search the public web for current information when the user asks for research or up-to-date facts. The query is sent to a public search provider.",
+            "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "list_skills",
             "description": "List the installed read-only JARVIS skills.",
             "parameters": {"type": "object", "properties": {}},
@@ -133,6 +150,11 @@ def execute_tool(name: str, arguments: Any) -> dict[str, Any]:
         return local_time()
     if name == "get_system_info":
         return system_info()
+    if name == "search_web":
+        query = arguments.get("query")
+        if not isinstance(query, str):
+            raise ValueError("query must be text.")
+        return search_web(query)
     if name == "list_skills":
         return {"skills": list_skills()}
     if name == "load_skill":
