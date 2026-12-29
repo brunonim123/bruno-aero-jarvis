@@ -4,9 +4,10 @@ import asyncio
 import unittest
 
 from bruno_jarvis.config import Settings
-from bruno_jarvis.models import ChatRequest
+from bruno_jarvis.models import ChatRequest, Message
 from bruno_jarvis.ollama import OllamaClient
 from bruno_jarvis.tools import calculate, execute_tool
+from bruno_jarvis.skills import list_skills, load_skill
 
 
 class RequestModelTests(unittest.TestCase):
@@ -32,6 +33,19 @@ class SafeToolTests(unittest.TestCase):
     def test_calculator_rejects_code(self) -> None:
         with self.assertRaises((ValueError, SyntaxError)):
             calculate("open('/etc/passwd').read()")
+
+
+    def test_installed_skills_are_allow_listed(self) -> None:
+        self.assertIn("aerospace_research", {item["id"] for item in list_skills()})
+        self.assertIn("Workflow", load_skill("software_engineering")["instructions"])
+
+    def test_unknown_skill_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            load_skill("../README")
+
+    def test_invalid_image_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            Message(role="user", content="Describe this", images=["bm90YW5pbWFnZQ=="])
 
     def test_unknown_tool_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
