@@ -83,6 +83,16 @@ The app binds to `127.0.0.1` by default. It is not exposed to your network. Publ
 
 JARVIS now has local chat, browser-based voice, Ollama vision input, explicit persistent memory, local document retrieval, public web search, read-only skills and a bounded allow-listed tool loop. It is still not a complete feature-for-feature OpenUltron replacement. Local speech recognition/synthesis, broader connectors, browser automation and desktop control remain future work and will need explicit permissions and tests.
 
+## OpenUltron source
+
+The upstream source is pinned as `vendor/OpenUltron`. From the JARVIS repository root, run:
+
+```powershell
+git submodule update --init --recursive
+```
+
+This fetches the pinned upstream revision and preserves its Apache-2.0 license and notices. JARVIS currently uses its own integration layer; not every upstream capability is wired into the JARVIS interface yet.
+
 ## AI Pilot mode (Windows)
 
 AI Pilot is the main desktop automation mode. Install the updated dependencies with `uv sync`, restart JARVIS, and make sure the local vision model configured by `JARVIS_VISION_MODEL` (default `qwen2.5vl:7b`) is installed in Ollama. In the sidebar, explicitly arm AI Pilot, then describe one task. Pilot mode sends screenshots to the local vision model and can inspect named controls with Windows UI Automation, click a visible control or screenshot coordinate, type into a verified non-password field, scroll, and use a small navigation-key allow-list. The screenshot is scaled for the model and click coordinates are mapped back to the real display.
