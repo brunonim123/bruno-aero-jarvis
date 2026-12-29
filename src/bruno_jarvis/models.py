@@ -37,6 +37,7 @@ class ChatRequest(BaseModel):
     model: str | None = None
     temperature: float = Field(default=0.6, ge=0, le=2)
     num_predict: int | None = Field(default=None, ge=1, le=4096)
+    pilot_mode: bool = False
 
 
 class MemoryRequest(BaseModel):
