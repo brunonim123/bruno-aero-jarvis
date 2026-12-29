@@ -6,12 +6,13 @@ import json
 from typing import Any
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 from .config import settings
+from .documents import add_document, delete_document, list_documents, search_documents
 from .models import ChatRequest, MemoryRequest
 from .memory import add_memory, delete_memory, list_memories
 from .ollama import OllamaClient, OllamaError
@@ -84,6 +85,34 @@ async def create_memory(request: MemoryRequest):
 async def remove_memory(memory_id: str):
     if not delete_memory(memory_id):
         raise HTTPException(status_code=404, detail="Memory not found")
+    return {"deleted": True}
+
+
+
+@app.get("/api/documents")
+async def get_documents():
+    return {"documents": list_documents()}
+
+
+@app.post("/api/documents")
+async def upload_document(file: UploadFile = File(...)):
+    try:
+        raw = await file.read(10 * 1024 * 1024 + 1)
+        if len(raw) > 10 * 1024 * 1024:
+            raise ValueError("Document exceeds the 10 MB limit.")
+        return add_document(file.filename or "document.txt", raw)
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Could not extract text from this document.") from exc
+    finally:
+        await file.close()
+
+
+@app.delete("/api/documents/{document_id}")
+async def remove_document(document_id: str):
+    if not delete_document(document_id):
+        raise HTTPException(status_code=404, detail="Document not found")
     return {"deleted": True}
 
 
