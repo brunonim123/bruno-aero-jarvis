@@ -13,6 +13,8 @@ else:
     AUDIO_DIR = Path.home() / ".bruno-aero-jarvis" / "audio"
 
 _MODEL = None
+_MODEL_DEVICE = None
+_MODEL_ERROR = None
 _MODEL_LOCK = threading.Lock()
 
 
@@ -28,7 +30,7 @@ def _load_model(device: str, compute_type: str):
 
 
 def _get_model():
-    global _MODEL
+    global _MODEL, _MODEL_DEVICE, _MODEL_ERROR
     if _MODEL is None:
         requested_device = os.getenv("JARVIS_WHISPER_DEVICE", "cuda")
         requested_compute = os.getenv(
@@ -37,10 +39,14 @@ def _get_model():
         )
         try:
             _MODEL = _load_model(requested_device, requested_compute)
-        except Exception:
+            _MODEL_DEVICE = f"{requested_device}/{requested_compute}"
+            _MODEL_ERROR = None
+        except Exception as exc:
+            _MODEL_ERROR = f"{requested_device}/{requested_compute}: {exc}"
             if requested_device != "cuda":
                 raise
             _MODEL = _load_model("cpu", "int8")
+            _MODEL_DEVICE = "cpu/int8 (GPU fallback)"
     return _MODEL
 
 
@@ -79,3 +85,15 @@ def transcribe_audio(raw: bytes, suffix: str = ".webm") -> str:
         return text[:20_000]
     finally:
         path.unlink(missing_ok=True)
+
+
+def transcription_status() -> dict[str, str | bool | None]:
+    """Report speech model readiness without forcing a model download."""
+    return {
+        "ready": _MODEL is not None,
+        "model": os.getenv("JARVIS_WHISPER_MODEL", "small.en"),
+        "requested_device": os.getenv("JARVIS_WHISPER_DEVICE", "cuda"),
+        "active_device": _MODEL_DEVICE,
+        "last_load_error": _MODEL_ERROR,
+        "note": "The model loads on the first transcription request.",
+    }
