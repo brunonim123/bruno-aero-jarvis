@@ -24,7 +24,7 @@ from .ollama import OllamaClient, OllamaError
 from .speech import synthesize_speech
 from .tools import system_info
 from . import desktop_pilot
-from .transcription import transcribe_audio
+from .transcription import transcribe_audio, transcription_status
 from .models import SpeechRequest
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
@@ -135,6 +135,11 @@ async def remove_memory(memory_id: str):
 
 
 
+@app.get("/api/voice/status")
+async def voice_status():
+    return transcription_status()
+
+
 @app.post("/api/voice/transcribe")
 async def voice_transcribe(file: UploadFile = File(...)):
     try:
@@ -227,7 +232,7 @@ async def health():
 
 @app.get("/api/version")
 async def version():
-    return {"version": "0.1.0", "build": "jarvis-2026-12-29-desktop-voice-v10"}
+    return {"version": "0.1.0", "build": "jarvis-2026-12-29-desktop-voice-v11"}
 
 
 @app.get("/api/config")
