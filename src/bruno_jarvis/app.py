@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import asyncio
 from typing import Any
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, UploadFile, File
+from starlette.background import BackgroundTask
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
@@ -17,6 +19,8 @@ from .documents import add_document, delete_document, list_documents, search_doc
 from .models import ChatRequest, MemoryRequest
 from .memory import add_memory, delete_memory, list_memories
 from .ollama import OllamaClient, OllamaError
+from .speech import synthesize_speech
+from .models import SpeechRequest
 
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
@@ -98,6 +102,23 @@ async def remove_memory(memory_id: str):
         raise HTTPException(status_code=404, detail="Memory not found")
     return {"deleted": True}
 
+
+
+
+@app.post("/api/voice/speak")
+async def voice_speak(request: SpeechRequest):
+    try:
+        audio_path = await asyncio.to_thread(synthesize_speech, request.text)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return FileResponse(
+        audio_path,
+        media_type="audio/wav",
+        filename="jarvis.wav",
+        background=BackgroundTask(audio_path.unlink, missing_ok=True),
+    )
 
 
 @app.get("/api/activity")
