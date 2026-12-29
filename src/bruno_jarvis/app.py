@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
@@ -18,8 +19,15 @@ from .ollama import OllamaClient, OllamaError
 WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
 
-def _messages_with_memory(request: ChatRequest) -> list[dict[str, str]]:
-    messages = [\n        {"role": message.role, "content": message.content, **({"images": message.images} if message.images else {})}\n        for message in request.messages\n    ]
+def _messages_with_memory(request: ChatRequest) -> list[dict[str, Any]]:
+    messages = [
+        {
+            "role": message.role,
+            "content": message.content,
+            **({"images": message.images} if message.images else {}),
+        }
+        for message in request.messages
+    ]
     memories = list_memories()
     if memories:
         notes = "\n".join(f"- {item['text']}" for item in memories)
@@ -30,9 +38,11 @@ def _messages_with_memory(request: ChatRequest) -> list[dict[str, str]]:
         if system:
             system["content"] += "\n\n" + memory_context
         else:
-            messages.insert(0, {"role": "system", "content": settings.system_prompt + "\n\n" + memory_context})
+            messages.insert(0, {
+                "role": "system",
+                "content": settings.system_prompt + "\n\n" + memory_context,
+            })
     return messages
-
 
 
 @asynccontextmanager
