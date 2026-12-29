@@ -93,6 +93,8 @@ function processWakeTranscript(raw){
 }
 async function transcribeWakeSegment(blob,generation){
  if(!blob||blob.size<250||generation!==wakeGeneration)return;
+ // Do not feed JARVIS's own spoken reply back into the assistant.
+ if(('speechSynthesis' in window&&speechSynthesis.speaking)||(activeAudio&&!activeAudio.paused))return;
  const data=new FormData();data.append('file',blob,'jarvis-mic.webm');
  const controller=new AbortController();wakeAbort=controller;
  try{
