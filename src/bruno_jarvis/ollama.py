@@ -119,12 +119,32 @@ class OllamaClient:
         last_user = next((m.get("content", "") for m in reversed(working) if m.get("role") == "user"), "")
         normalised = re.sub(r"\s+", " ", last_user).strip().lower()
 
-        # Route clear, common actions directly instead of making the small model plan them.
-        if not pilot_mode and re.search(r"\b(can you|could you|please)?\s*(open|launch|go to)\s+(the\s+)?youtube\b", normalised):
-            yield {"status": "Opening YouTube"}
-            result = await asyncio.to_thread(execute_tool, "open_website", {"url": "https://www.youtube.com"})
-            await asyncio.to_thread(record_activity, "open_website", "success" if result.get("opened") else "error")
-            reply = "YouTube is open." if result.get("opened") else "I sent YouTube to your default browser, but Windows did not confirm that it opened."
+        # Deterministic routing for explicit, low-risk launch requests. Do not ask a
+        # small local model to decide whether an ordinary website/app is permitted.
+        launch_match = re.search(r"\b(?:can you|could you|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?(youtube|you tube|tiktok|google|github|wikipedia|settings|windows settings)\b", normalised)
+        if launch_match:
+            target = launch_match.group(1).replace(" ", "")
+            if target in {"youtube", "youtub"}:
+                tool, args, label = "open_website", {"url": "https://www.youtube.com"}, "YouTube"
+            elif target == "tiktok":
+                tool, args, label = "open_website", {"url": "https://www.tiktok.com"}, "TikTok"
+            elif target == "google":
+                tool, args, label = "open_website", {"url": "https://www.google.com"}, "Google"
+            elif target == "github":
+                tool, args, label = "open_website", {"url": "https://github.com"}, "GitHub"
+            elif target == "wikipedia":
+                tool, args, label = "open_website", {"url": "https://www.wikipedia.org"}, "Wikipedia"
+            else:
+                tool, args, label = "open_application", {"app_name": "settings"}, "Windows Settings"
+            yield {"status": f"Opening {label}"}
+            try:
+                result = await asyncio.to_thread(execute_tool, tool, args)
+                ok = bool(result.get("opened"))
+                await asyncio.to_thread(record_activity, tool, "success" if ok else "error")
+                reply = f"{label} opened." if ok else f"I requested {label}, but Windows did not confirm that it opened."
+            except Exception as exc:
+                await asyncio.to_thread(record_activity, tool, "error")
+                reply = f"I couldn't open {label}: {exc}"
             yield {"message": {"content": reply}, "done": True}
             return
 
