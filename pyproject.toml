@@ -34,5 +34,3 @@ packages = ["src/bruno_jarvis"]
 line-length = 100
 target-version = "py311"
 
-[tool.hatch.build.targets.wheel.force-include]
-"src/bruno_jarvis/skills" = "bruno_jarvis/skills"
