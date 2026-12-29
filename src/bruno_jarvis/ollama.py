@@ -123,6 +123,32 @@ class OllamaClient:
             yield {"message": {"content": "Online. Standing by."}, "done": True}
             return
 
+        # Route simple typing requests deterministically; never let the model fake completion.
+        type_match = re.match(
+            r"^(?:(?:can you|can u|could you|could u|please)\\s+)?(?:type|write)\\s+(.+?)\\s*$",
+            last_user.strip(),
+            re.IGNORECASE,
+        )
+        if type_match:
+            text_to_type = type_match.group(1).strip().strip("\\\"'")
+            if not text_to_type:
+                yield {"message": {"content": "Tell me exactly what text to type."}, "done": True}
+                return
+            if not pilot_mode:
+                yield {"message": {"content": "I can type that, but AI Pilot is disarmed. Arm AI Pilot and click the text field you want to use, then ask me to type it."}, "done": True}
+                return
+            yield {"status": "Checking the active desktop and focused field"}
+            try:
+                shot = await asyncio.to_thread(execute_tool, "pilot_screenshot", {})
+                yield {"pilot_screen": {"image_base64": shot["image_base64"]}}
+                result = await asyncio.to_thread(execute_tool, "pilot_type", {"text": text_to_type})
+                verify = await asyncio.to_thread(execute_tool, "pilot_screenshot", {})
+                yield {"pilot_screen": {"image_base64": verify["image_base64"]}}
+                yield {"message": {"content": f"Sent {result.get('typed_characters', len(text_to_type))} characters to the focused field. Check the screen preview to confirm they appeared in the intended place."}, "done": True}
+            except Exception as exc:
+                yield {"message": {"content": f"I couldn't type that: {exc}. Click the intended text field first, then try again."}, "done": True}
+            return
+
         # Resolve ordinary site names generically instead of maintaining a fixed site list.
         launch_match = re.search(r"\b(?:can you|can u|could you|could u|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?([a-z0-9][a-z0-9.-]{0,60})\b", normalised)
         if launch_match:
