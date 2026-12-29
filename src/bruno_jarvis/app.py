@@ -268,10 +268,15 @@ async def chat_stream(request: ChatRequest):
                     yield f"event: error\ndata: {json.dumps({'error': 'AI Pilot is disarmed. Arm it in the interface first.'})}\n\n"
                     return
                 health = await app.state.ollama.health()
-                if settings.vision_model not in health.get("installed_models", []):
-                    yield f"event: error\ndata: {json.dumps({'error': f'Pilot needs the vision model {settings.vision_model}. Install it with: ollama pull {settings.vision_model}'})}\n\n"
+                # Pilot needs a model that supports BOTH image input and tool calls.
+                # The previous qwen2.5vl default could accept screenshots but reject
+                # Ollama's tools array, causing HTTP 400 before the task could run.
+                # qwen3.5:2b is the default multimodal, tool-capable JARVIS model.
+                pilot_model = settings.model
+                if pilot_model not in health.get("installed_models", []):
+                    yield f"event: error\ndata: {json.dumps({'error': f'AI Pilot needs the configured JARVIS model {pilot_model}. Install it with: ollama pull {pilot_model}'})}\n\n"
                     return
-                selected_model = settings.vision_model
+                selected_model = pilot_model
             async for item in app.state.ollama.agent_stream(
                 _messages_with_memory(request),
                 selected_model,
