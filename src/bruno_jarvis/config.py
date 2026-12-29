@@ -10,6 +10,7 @@ from dataclasses import dataclass
 class Settings:
     ollama_url: str = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
     model: str = os.getenv("JARVIS_MODEL", "qwen3.5:2b")
+    vision_model: str = os.getenv("JARVIS_VISION_MODEL", "qwen2.5vl:7b")
     host: str = os.getenv("JARVIS_HOST", "127.0.0.1")
     port: int = int(os.getenv("JARVIS_PORT", "8765"))
     num_ctx: int = int(os.getenv("JARVIS_NUM_CTX", "4096"))
