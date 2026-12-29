@@ -35,7 +35,7 @@ class Message(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[Message] = Field(min_length=1, max_length=80)
     model: str | None = None
-    temperature: float = Field(default=0.6, ge=0, le=2)
+    temperature: float = Field(default=0.35, ge=0, le=2)
     num_predict: int | None = Field(default=None, ge=1, le=4096)
     pilot_mode: bool = False
 
