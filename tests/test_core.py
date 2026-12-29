@@ -14,6 +14,7 @@ from bruno_jarvis.documents import add_document
 from bruno_jarvis.desktop import open_application, open_website
 from bruno_jarvis.transcription import transcribe_audio
 from bruno_jarvis.app import app
+from bruno_jarvis import desktop_pilot
 
 
 
@@ -90,6 +91,22 @@ class SafeToolTests(unittest.TestCase):
     def test_transcription_rejects_oversized_audio_before_loading_model(self) -> None:
         with self.assertRaises(ValueError):
             transcribe_audio(b"x" * (20 * 1024 * 1024 + 1))
+
+    def test_pilot_is_disarmed_by_default_and_rejects_input(self) -> None:
+        desktop_pilot.disarm()
+        self.assertFalse(desktop_pilot.status()["armed"])
+        with self.assertRaises(PermissionError):
+            desktop_pilot.click(10, 10)
+        with self.assertRaises(PermissionError):
+            desktop_pilot.type_text("hello")
+
+    def test_pilot_key_allow_list_rejects_enter(self) -> None:
+        desktop_pilot.arm()
+        try:
+            with self.assertRaises(ValueError):
+                desktop_pilot.press_key("enter")
+        finally:
+            desktop_pilot.disarm()
 
     def test_unknown_tool_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
