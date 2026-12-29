@@ -73,7 +73,7 @@ $('#saveChat').addEventListener('click',()=>{const blob=new Blob([history.map(m=
 $('#voiceToggle').addEventListener('click',()=>{if(wakeListening)stopWakeWord();else startWakeWord()});
 $('#speak').addEventListener('click',()=>{const last=[...history].reverse().find(m=>m.role==='assistant');if(last)speak(last.content)});
 
-let wakeStream=null,wakeGeneration=0,wakePendingCommand='',wakeRecorder=null,wakeAbort=null;
+let wakeStream=null,wakeGeneration=0,wakeRecorder=null,wakeAbort=null;
 function stopWakeWord(){
  wakeListening=false;wakePendingUntil=0;wakeGeneration++;
  try{wakeAbort?.abort()}catch{}wakeAbort=null;
@@ -160,6 +160,11 @@ async function syncPilot(){try{const r=await fetch('/api/pilot/status');if(!r.ok
 $('#pilotArm').addEventListener('click',()=>setPilot(true));
 $('#pilotStop').addEventListener('click',()=>{controller?.abort();setPilot(false)});
 window.addEventListener('pagehide',()=>{stopWakeWord();if(pilotArmed)navigator.sendBeacon('/api/pilot/disarm')});
-setVoiceButton();loadHistory();check();syncPilot();setInterval(()=>{check();syncPilot()},20000);
+setVoiceButton();loadHistory();check();syncPilot();
+fetch('/api/voice/status').then(r=>r.json()).then(d=>{
+ const mode=d.active_device||d.note||'not loaded yet';
+ $('#voiceInfo').textContent='Speech model · '+d.model+' · '+mode;
+}).catch(()=>{$('#voiceInfo').textContent='Speech status unavailable · start/restart JARVIS'});
+setInterval(()=>{check();syncPilot()},20000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/assets/sw.js').catch(()=>{}));}
 </script></body></html>
