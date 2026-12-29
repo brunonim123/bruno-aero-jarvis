@@ -48,6 +48,13 @@ Run the same benchmark before and after changes. The first run includes model lo
 - Use **Save a memory** to store a note explicitly. Notes are stored on this PC under `%LOCALAPPDATA%\\BRUNO AERO\\JARVIS\\memory.json` on Windows and are included in future prompts as reference data. Use **Manage memories** to delete notes.
 - Conversation history is stored in this browser only. Use **Clear local history** to remove it or **Export conversation** to save a text copy.
 
+## Vision and skills
+
+- Select **Image** to attach one PNG, JPEG or WebP image (maximum 5 MB). If an installed model name contains `vl` or `vision`, JARVIS selects it automatically; you can change the model manually.
+- Image understanding requires a local vision-capable Ollama model such as `qwen2.5vl:7b` to be installed.
+- JARVIS has allow-listed read-only skills for aerospace research, software engineering and content creation. The agent can load these instructions when a task needs a structured workflow.
+- The tool loop is limited to four rounds. It cannot execute arbitrary shell commands or model-generated Python.
+
 ## API
 
 - `GET /api/health` — Ollama availability and installed models
