@@ -16,6 +16,10 @@ class Settings:
     num_predict: int = int(os.getenv("JARVIS_NUM_PREDICT", "512"))
     keep_alive: str = os.getenv("JARVIS_KEEP_ALIVE", "10m")
     request_timeout: float = float(os.getenv("JARVIS_TIMEOUT", "180"))
+    system_prompt: str = os.getenv(
+        "JARVIS_SYSTEM_PROMPT",
+        "You are JARVIS, the local AI assistant for BRUNO AERO. Be capable, concise, technically careful, and transparent. Use the conversation context. Never claim to have performed an action unless a connected tool confirms it. Do not invent access to files, devices, accounts, or the internet. Ask for confirmation before consequential actions. If you do not know something, say so.",
+    )
 
 
 settings = Settings()
