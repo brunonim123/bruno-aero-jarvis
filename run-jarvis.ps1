@@ -31,6 +31,28 @@ Write-Host "Preparing JARVIS environment..." -ForegroundColor Cyan
 uv sync
 if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
 
-Write-Host "Opening BRUNO AERO JARVIS at http://127.0.0.1:8765" -ForegroundColor Green
+Write-Host "Starting BRUNO AERO JARVIS..." -ForegroundColor Cyan
+$server = Start-Process -FilePath "uv" -ArgumentList @("run", "bruno-jarvis") -WorkingDirectory $PSScriptRoot -PassThru -NoNewWindow
+
+$ready = $false
+for ($i = 0; $i -lt 30; $i++) {
+    if ($server.HasExited) {
+        throw "JARVIS server exited unexpectedly. Check the error above."
+    }
+    try {
+        $health = Invoke-RestMethod "http://127.0.0.1:8765/api/health" -TimeoutSec 2
+        if ($health.ok) { $ready = $true; break }
+    } catch {
+        Start-Sleep -Seconds 1
+    }
+}
+
+if (-not $ready) {
+    Stop-Process -Id $server.Id -Force -ErrorAction SilentlyContinue
+    throw "JARVIS did not become ready within 30 seconds. Check Ollama and the server output."
+}
+
+Write-Host "JARVIS is online. Opening http://127.0.0.1:8765" -ForegroundColor Green
 Start-Process "http://127.0.0.1:8765"
-uv run bruno-jarvis
+Write-Host "Keep this PowerShell window open while using JARVIS. Press Ctrl+C to stop the launcher." -ForegroundColor Yellow
+Wait-Process -Id $server.Id
