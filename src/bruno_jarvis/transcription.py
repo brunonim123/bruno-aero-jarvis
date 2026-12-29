@@ -1,4 +1,4 @@
-"""Lazy-loaded offline speech recognition with Faster-Whisper."""
+"""Local speech recognition using Faster-Whisper, preferring the NVIDIA GPU."""
 
 from __future__ import annotations
 
@@ -16,23 +16,31 @@ _MODEL = None
 _MODEL_LOCK = threading.Lock()
 
 
+def _load_model(device: str, compute_type: str):
+    from faster_whisper import WhisperModel
+
+    return WhisperModel(
+        os.getenv("JARVIS_WHISPER_MODEL", "small.en"),
+        device=device,
+        compute_type=compute_type,
+        cpu_threads=max(2, min(os.cpu_count() or 4, 8)),
+    )
+
+
 def _get_model():
     global _MODEL
     if _MODEL is None:
-        from faster_whisper import WhisperModel
-
-        model_name = os.getenv("JARVIS_WHISPER_MODEL", "base.en")
-        device = os.getenv("JARVIS_WHISPER_DEVICE", "cpu")
-        compute_type = os.getenv(
+        requested_device = os.getenv("JARVIS_WHISPER_DEVICE", "cuda")
+        requested_compute = os.getenv(
             "JARVIS_WHISPER_COMPUTE_TYPE",
-            "int8" if device == "cpu" else "float16",
+            "float16" if requested_device == "cuda" else "int8",
         )
-        _MODEL = WhisperModel(
-            model_name,
-            device=device,
-            compute_type=compute_type,
-            cpu_threads=max(2, min(os.cpu_count() or 4, 8)),
-        )
+        try:
+            _MODEL = _load_model(requested_device, requested_compute)
+        except Exception:
+            if requested_device != "cuda":
+                raise
+            _MODEL = _load_model("cpu", "int8")
     return _MODEL
 
 
@@ -50,14 +58,24 @@ def transcribe_audio(raw: bytes, suffix: str = ".webm") -> str:
             model = _get_model()
             segments, _info = model.transcribe(
                 str(path),
-                beam_size=3,
+                beam_size=5,
                 vad_filter=True,
+                vad_parameters={"min_silence_duration_ms": 350},
                 language="en",
                 condition_on_previous_text=False,
+                no_speech_threshold=0.55,
+                log_prob_threshold=-1.0,
             )
-            text = " ".join(segment.text.strip() for segment in segments).strip()
+            accepted = []
+            for segment in segments:
+                if getattr(segment, "no_speech_prob", 0.0) > 0.65:
+                    continue
+                phrase = segment.text.strip()
+                if phrase:
+                    accepted.append(phrase)
+            text = " ".join(accepted).strip()
         if not text:
-            raise ValueError("No speech was detected.")
+            raise ValueError("No clear speech was detected.")
         return text[:20_000]
     finally:
         path.unlink(missing_ok=True)
