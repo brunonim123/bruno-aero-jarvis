@@ -29,6 +29,8 @@ Full instructions: [docs/QUICKSTART.md](docs/QUICKSTART.md).
 - Local image input for Ollama vision models (PNG, JPEG and WebP, 5 MB maximum); the UI can select an installed vision model.
 - Local document library for TXT, Markdown, CSV, JSON and PDF files, with bounded text extraction and agent-searchable snippets.
 - Tool arguments are validated and unknown tools are rejected; no model-generated shell or Python execution.
+- Public web search is available when useful; only the search query is sent to the search provider.
+- A local document library supports TXT, Markdown, CSV, JSON and PDF extraction/search.
 - Export and clear conversation controls.
 - Local-only binding to `127.0.0.1` by default.
 - Repeatable latency/throughput benchmark script.
