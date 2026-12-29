@@ -184,9 +184,10 @@ class OllamaClient:
             return
 
         available_tools = TOOL_SPECS if pilot_mode else [t for t in TOOL_SPECS if not t["function"]["name"].startswith("pilot_")]
-        # Always use the configured vision-capable model while Pilot is active;
-        # the normal chat model may not accept image inputs.
-        active_model = self.settings.vision_model if pilot_mode else model
+        # The API has already selected the installed multimodal + tool-capable
+        # JARVIS model for Pilot. Keep that exact model; swapping to the separate
+        # vision-only model can break Ollama tool routing (HTTP 400). 
+        active_model = model
         for turn in range(8 if pilot_mode else 4):
             try:
                 response = await self._client.post(
