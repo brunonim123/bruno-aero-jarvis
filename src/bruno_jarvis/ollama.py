@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from .config import Settings
+from .tools import TOOL_SPECS, execute_tool
 
 
 class OllamaError(RuntimeError):
@@ -55,11 +56,12 @@ class OllamaClient:
         temperature: float,
         num_predict: int | None,
         stream: bool,
+        tools: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         prepared_messages = list(messages)
         if self.settings.system_prompt and not any(m.get("role") == "system" for m in prepared_messages):
             prepared_messages.insert(0, {"role": "system", "content": self.settings.system_prompt})
-        return {
+        payload = {
             "model": model or self.settings.model,
             "messages": prepared_messages,
             "stream": stream,
@@ -70,6 +72,9 @@ class OllamaClient:
                 "num_predict": num_predict or self.settings.num_predict,
             },
         }
+        if tools:
+            payload["tools"] = tools
+        return payload
 
     async def chat(
         self,
@@ -87,6 +92,73 @@ class OllamaClient:
             return response.json()
         except (httpx.HTTPError, ValueError) as exc:
             raise OllamaError(f"Ollama request failed: {exc}") from exc
+
+
+    async def agent_stream(
+        self,
+        messages: list[dict[str, Any]],
+        model: str | None,
+        temperature: float,
+        num_predict: int | None,
+    ) -> AsyncIterator[dict[str, Any]]:
+        """Run a bounded tool loop; only explicit allow-listed tools can execute."""
+        working = [dict(message) for message in messages]
+        for turn in range(4):
+            try:
+                response = await self._client.post(
+                    "/api/chat",
+                    json=self._payload(working, model, temperature, num_predict, False, TOOL_SPECS),
+                )
+                response.raise_for_status()
+                payload = response.json()
+            except (httpx.HTTPError, ValueError) as exc:
+                raise OllamaError(f"Ollama tool-routing request failed: {exc}") from exc
+            message = payload.get("message") or {}
+            calls = message.get("tool_calls") or []
+            if not calls:
+                content = message.get("content") or ""
+                if content:
+                    yield {"message": {"content": content}, "done": True}
+                return
+            working.append({
+                "role": "assistant",
+                "content": message.get("content") or "",
+                "tool_calls": calls,
+            })
+            for call in calls:
+                function = call.get("function") or {}
+                name = function.get("name") or ""
+                arguments = function.get("arguments") or {}
+                call_id = call.get("id") or name
+                yield {"status": f"Running local tool: {name}"}
+                try:
+                    result_text = json.dumps(execute_tool(name, arguments), ensure_ascii=False)
+                except Exception as exc:
+                    result_text = json.dumps({"error": str(exc)})
+                working.append({
+                    "role": "tool",
+                    "tool_name": name,
+                    "content": result_text,
+                    "tool_call_id": call_id,
+                })
+        try:
+            async with self._client.stream(
+                "POST",
+                "/api/chat",
+                json=self._payload(working, model, temperature, num_predict, True),
+            ) as response:
+                response.raise_for_status()
+                async for line in response.aiter_lines():
+                    if not line:
+                        continue
+                    try:
+                        item = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if item.get("message", {}).get("content"):
+                        yield item
+        except httpx.HTTPError as exc:
+            raise OllamaError(f"Ollama final response failed: {exc}") from exc
 
     async def stream(
         self,
