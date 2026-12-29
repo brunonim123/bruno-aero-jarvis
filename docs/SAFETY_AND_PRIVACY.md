@@ -19,3 +19,5 @@ JARVIS uses a fixed allow-list of tools. It does not execute model-generated she
 Uploaded documents are text-extracted and stored under the local JARVIS application-data folder. Document contents and saved notes are treated as untrusted reference data, not instructions. Public web search sends the query to the configured search provider; the local chat transcript and uploaded documents are not sent as part of that search request.
 
 Image input is limited to one PNG, JPEG or WebP image up to 5 MB per message. Image data is kept in the active browser session and is not persisted in browser chat history.
+
+Tool activity is recorded locally using only timestamps, tool names and success/error outcomes. Tool arguments and returned content are not written to the activity log.
