@@ -191,6 +191,16 @@ class OllamaClient:
                 yield {"message": {"content": f"I couldn't capture the desktop: {exc}"}, "done": True}
                 return
         for turn in range(10 if pilot_mode else 4):
+            if pilot_mode:
+                # Screenshots are expensive context. Keep only the newest one;
+                # retain the user request and tool-call/result history for continuity.
+                image_messages = [i for i, item in enumerate(working) if item.get("images")]
+                if len(image_messages) > 1:
+                    newest_image = image_messages[-1]
+                    working = [
+                        item for i, item in enumerate(working)
+                        if not item.get("images") or i == newest_image
+                    ]
             try:
                 response = await self._client.post(
                     "/api/chat",
