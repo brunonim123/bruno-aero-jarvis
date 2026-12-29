@@ -10,3 +10,12 @@ The assistant is a local productivity tool. It must not become an unrestricted a
 - Make network access and cloud inference explicit; local mode should remain available.
 - Provide a clear activity log and a way to cancel pending work.
 - Treat webpages, files and tool output as untrusted data, not instructions.
+
+
+## Agent tools and document privacy
+
+JARVIS uses a fixed allow-list of tools. It does not execute model-generated shell commands or Python code, and unknown tool names are rejected. The current tools provide bounded arithmetic, local time, basic system information, explicit public web search, read-only skills and search over documents the user uploads.
+
+Uploaded documents are text-extracted and stored under the local JARVIS application-data folder. Document contents and saved notes are treated as untrusted reference data, not instructions. Public web search sends the query to the configured search provider; the local chat transcript and uploaded documents are not sent as part of that search request.
+
+Image input is limited to one PNG, JPEG or WebP image up to 5 MB per message. Image data is kept in the active browser session and is not persisted in browser chat history.
