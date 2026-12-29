@@ -8,6 +8,7 @@ from bruno_jarvis.models import ChatRequest, Message
 from bruno_jarvis.ollama import OllamaClient
 from bruno_jarvis.tools import calculate, execute_tool
 from bruno_jarvis.skills import list_skills, load_skill
+from bruno_jarvis.documents import add_document
 
 
 class RequestModelTests(unittest.TestCase):
@@ -46,6 +47,10 @@ class SafeToolTests(unittest.TestCase):
     def test_invalid_image_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
             Message(role="user", content="Describe this", images=["bm90YW5pbWFnZQ=="])
+
+    def test_document_upload_rejects_unknown_extension(self) -> None:
+        with self.assertRaises(ValueError):
+            add_document("payload.exe", b"not allowed")
 
     def test_unknown_tool_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
