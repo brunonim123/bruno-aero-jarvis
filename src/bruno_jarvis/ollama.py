@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -132,7 +133,10 @@ class OllamaClient:
                 call_id = call.get("id") or name
                 yield {"status": f"Running local tool: {name}"}
                 try:
-                    result_text = json.dumps(execute_tool(name, arguments), ensure_ascii=False)
+                    if isinstance(arguments, str):
+                        arguments = json.loads(arguments)
+                    result = await asyncio.to_thread(execute_tool, name, arguments)
+                    result_text = json.dumps(result, ensure_ascii=False)
                 except Exception as exc:
                     result_text = json.dumps({"error": str(exc)})
                 working.append({
