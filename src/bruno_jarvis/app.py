@@ -119,7 +119,7 @@ async def chat(request: ChatRequest):
 async def chat_stream(request: ChatRequest):
     async def events():
         try:
-            async for item in app.state.ollama.stream(
+            async for item in app.state.ollama.agent_stream(
                 _messages_with_memory(request),
                 request.model,
                 request.temperature,
