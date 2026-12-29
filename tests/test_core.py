@@ -10,6 +10,7 @@ from bruno_jarvis.tools import calculate, execute_tool
 from bruno_jarvis.skills import list_skills, load_skill
 from bruno_jarvis.documents import add_document
 from bruno_jarvis.desktop import open_application, open_website
+from bruno_jarvis.transcription import transcribe_audio
 
 
 class RequestModelTests(unittest.TestCase):
@@ -60,6 +61,10 @@ class SafeToolTests(unittest.TestCase):
             open_website("http://example.com")
         with self.assertRaises(ValueError):
             open_website("https://127.0.0.1")
+
+    def test_transcription_rejects_oversized_audio_before_loading_model(self) -> None:
+        with self.assertRaises(ValueError):
+            transcribe_audio(b"x" * (20 * 1024 * 1024 + 1))
 
     def test_unknown_tool_is_rejected(self) -> None:
         with self.assertRaises(ValueError):
