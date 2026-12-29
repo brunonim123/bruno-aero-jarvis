@@ -27,3 +27,5 @@ Desktop actions are limited to a fixed list of Windows applications and public H
 ## Voice privacy
 
 Audio recorded for local speech recognition is sent only to the local JARVIS API and processed with Faster-Whisper on this computer. The first use downloads the selected model from its model host; the recording itself is not uploaded to that host. Windows SAPI speech synthesis is performed locally. If the browser speech fallback is used, its audio handling is controlled by the browser and may involve the browser provider.
+
+The API checks the Host and Origin headers and rejects non-local hosts and cross-site browser requests. The default server binding remains `127.0.0.1`; do not expose the development server to a public or shared network.
