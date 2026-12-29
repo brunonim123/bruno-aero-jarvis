@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from bruno_jarvis.config import Settings
 from bruno_jarvis.models import ChatRequest, Message
-from bruno_jarvis.ollama import OllamaClient
+from bruno_jarvis.ollama import OllamaClient, _tool_call_unsupported
 from bruno_jarvis.tools import calculate, execute_tool, system_info
 from bruno_jarvis.skills import list_skills, load_skill
 from bruno_jarvis.documents import add_document
@@ -136,6 +136,12 @@ class SafeToolTests(unittest.TestCase):
 
 
 class OllamaPayloadTests(unittest.TestCase):
+    def test_tool_call_unsupported_detection(self) -> None:
+        self.assertTrue(_tool_call_unsupported(400, "model does not support tools"))
+        self.assertTrue(_tool_call_unsupported(422, "unsupported tool schema"))
+        self.assertFalse(_tool_call_unsupported(500, "model does not support tools"))
+        self.assertFalse(_tool_call_unsupported(400, "invalid JSON payload"))
+
     def test_stream_payload_uses_small_configured_defaults(self) -> None:
         settings = Settings(model="qwen3.5:2b", num_ctx=4096, num_predict=256)
         client = OllamaClient(settings)
