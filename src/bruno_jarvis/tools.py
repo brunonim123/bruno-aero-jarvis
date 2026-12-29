@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 from ddgs import DDGS
+import psutil
 import math
 import operator
 import platform
@@ -86,6 +87,10 @@ def system_info() -> dict[str, str]:
         "python": platform.python_version(),
         "architecture": platform.machine(),
         "processor": platform.processor() or "Not reported",
+        "logical_cpu_count": str(psutil.cpu_count(logical=True) or "Unknown"),
+        "cpu_load_percent": str(psutil.cpu_percent(interval=0.2)),
+        "memory_total_gb": str(round(psutil.virtual_memory().total / (1024 ** 3), 1)),
+        "memory_used_percent": str(psutil.virtual_memory().percent),
     }
 
 
@@ -114,7 +119,7 @@ TOOL_SPECS: list[dict[str, Any]] = [
         "type": "function",
         "function": {
             "name": "get_system_info",
-            "description": "Get basic operating system and Python runtime information.",
+            "description": "Get basic operating system, CPU load and memory usage information.",
             "parameters": {"type": "object", "properties": {}},
         },
     },
