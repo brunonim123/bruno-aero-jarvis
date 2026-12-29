@@ -19,7 +19,7 @@ WEB_DIR = Path(__file__).resolve().parents[2] / "web"
 
 
 def _messages_with_memory(request: ChatRequest) -> list[dict[str, str]]:
-    messages = [message.model_dump() for message in request.messages]
+    messages = [\n        {"role": message.role, "content": message.content, **({"images": message.images} if message.images else {})}\n        for message in request.messages\n    ]
     memories = list_memories()
     if memories:
         notes = "\n".join(f"- {item['text']}" for item in memories)
