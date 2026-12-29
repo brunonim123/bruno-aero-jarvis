@@ -49,6 +49,14 @@ async def public_config():
     return {"model": settings.model, "num_ctx": settings.num_ctx}
 
 
+@app.get("/api/models")
+async def models():
+    status = await app.state.ollama.health()
+    if not status.get("ok"):
+        raise HTTPException(status_code=503, detail=status.get("error", "Ollama unavailable"))
+    return {"models": status.get("installed_models", []), "default": settings.model}
+
+
 @app.post("/api/chat")
 async def chat(request: ChatRequest):
     try:
