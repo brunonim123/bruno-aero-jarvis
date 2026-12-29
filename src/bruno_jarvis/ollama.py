@@ -123,33 +123,55 @@ class OllamaClient:
             yield {"message": {"content": "Online. Standing by."}, "done": True}
             return
 
-        # Deterministic routing for explicit, low-risk launch requests. Do not ask a
-        # small local model to decide whether an ordinary website/app is permitted.
-        launch_match = re.search(r"\b(?:can you|can u|could you|could u|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?(youtube|you tube|tiktok|google|github|wikipedia|settings|windows settings)\b", normalised)
+        # Deterministic routing for ordinary app/site launches. This avoids relying
+        # on a small model to infer a simple, explicit desktop action.
+        launch_match = re.search(r"\b(?:can you|can u|could you|could u|please)?\s*(?:open|launch|go to)\s+(?:the\s+)?([a-z0-9][a-z0-9.-]{0,60})\b", normalised)
         if launch_match:
-            target = launch_match.group(1).replace(" ", "")
-            if target in {"youtube", "youtub"}:
-                tool, args, label = "open_website", {"url": "https://www.youtube.com"}, "YouTube"
-            elif target == "tiktok":
-                tool, args, label = "open_website", {"url": "https://www.tiktok.com"}, "TikTok"
-            elif target == "google":
-                tool, args, label = "open_website", {"url": "https://www.google.com"}, "Google"
-            elif target == "github":
-                tool, args, label = "open_website", {"url": "https://github.com"}, "GitHub"
-            elif target == "wikipedia":
-                tool, args, label = "open_website", {"url": "https://www.wikipedia.org"}, "Wikipedia"
-            else:
+            raw_target = launch_match.group(1).lower().strip(".")
+            sites = {
+                "youtube": "https://www.youtube.com", "tiktok": "https://www.tiktok.com",
+                "facebook": "https://www.facebook.com", "instagram": "https://www.instagram.com",
+                "reddit": "https://www.reddit.com", "discord": "https://discord.com/app",
+                "google": "https://www.google.com", "github": "https://github.com",
+                "wikipedia": "https://www.wikipedia.org", "x": "https://x.com",
+                "twitter": "https://x.com", "linkedin": "https://www.linkedin.com",
+                "netflix": "https://www.netflix.com", "spotify": "https://open.spotify.com",
+            }
+            if raw_target in {"settings", "windows"}:
                 tool, args, label = "open_application", {"app_name": "settings"}, "Windows Settings"
-            yield {"status": f"Opening {label}"}
+            elif raw_target in sites:
+                tool, args, label = "open_website", {"url": sites[raw_target]}, raw_target.capitalize()
+            elif "." in raw_target and " " not in raw_target:
+                tool, args, label = "open_website", {"url": "https://" + raw_target}, raw_target
+            else:
+                tool = args = label = None
+            if tool:
+                yield {"status": f"Opening {label}"}
+                try:
+                    result = await asyncio.to_thread(execute_tool, tool, args)
+                    ok = bool(result.get("opened"))
+                    await asyncio.to_thread(record_activity, tool, "success" if ok else "error")
+                    reply = f"{label} opened." if ok else f"I requested {label}, but Windows did not confirm that it opened."
+                except Exception as exc:
+                    await asyncio.to_thread(record_activity, tool, "error")
+                    reply = f"I couldn't open {label}: {exc}"
+                yield {"message": {"content": reply}, "done": True}
+                return
+
+        # A vague "move my mouse" request has a useful, harmless default:
+        # capture the screen and move to its centre. Never click implicitly.
+        if re.fullmatch(r"(?:please )?(?:move|move around) (?:my )?mouse(?: pointer)?", normalised):
+            if not pilot_mode:
+                yield {"message": {"content": "Arm AI Pilot first. Then I can move the pointer; I won't act while Pilot is disarmed."}, "done": True}
+                return
             try:
-                result = await asyncio.to_thread(execute_tool, tool, args)
-                ok = bool(result.get("opened"))
-                await asyncio.to_thread(record_activity, tool, "success" if ok else "error")
-                reply = f"{label} opened." if ok else f"I requested {label}, but Windows did not confirm that it opened."
+                shot = await asyncio.to_thread(execute_tool, "pilot_screenshot", {})
+                yield {"pilot_screen": {"image_base64": shot["image_base64"]}}
+                x, y = int(shot["width"]) // 2, int(shot["height"]) // 2
+                await asyncio.to_thread(execute_tool, "pilot_move", {"x": x, "y": y})
+                yield {"message": {"content": f"Pointer moved to the centre of the screen ({x}, {y})."}, "done": True}
             except Exception as exc:
-                await asyncio.to_thread(record_activity, tool, "error")
-                reply = f"I couldn't open {label}: {exc}"
-            yield {"message": {"content": reply}, "done": True}
+                yield {"message": {"content": f"I couldn't move the pointer: {exc}"}, "done": True}
             return
 
         if re.search(r"\b(can you|can u|could you|could u|are you able to)\s+(control|move|use)\s+(my\s+)?(mouse|keyboard|desktop)\b", normalised):
@@ -162,11 +184,14 @@ class OllamaClient:
             return
 
         available_tools = TOOL_SPECS if pilot_mode else [t for t in TOOL_SPECS if not t["function"]["name"].startswith("pilot_")]
+        # Always use the configured vision-capable model while Pilot is active;
+        # the normal chat model may not accept image inputs.
+        active_model = self.settings.vision_model if pilot_mode else model
         for turn in range(8 if pilot_mode else 4):
             try:
                 response = await self._client.post(
                     "/api/chat",
-                    json=self._payload(working, model, temperature, num_predict, False, available_tools),
+                    json=self._payload(working, active_model, temperature, num_predict, False, available_tools),
                 )
                 response.raise_for_status()
                 payload = response.json()
@@ -174,13 +199,13 @@ class OllamaClient:
                 detail = exc.response.text[:1200].strip() or "No error details returned by Ollama."
                 if _tool_call_unsupported(exc.response.status_code, detail):
                     yield {"status": "This model does not support tool calls; continuing with normal local chat."}
-                    async for item in self.stream(working, model, temperature, num_predict):
+                    async for item in self.stream(working, active_model, temperature, num_predict):
                         if item.get("message", {}).get("content"):
                             yield item
                     return
                 raise OllamaError(
                     f"Ollama tool-routing request failed (HTTP {exc.response.status_code}). "
-                    f"Model: {model or self.settings.model}. Ollama detail: {detail}"
+                    f"Model: {active_model or self.settings.model}. Ollama detail: {detail}"
                 ) from exc
             except (httpx.HTTPError, ValueError) as exc:
                 raise OllamaError(f"Ollama tool-routing request failed: {exc}") from exc
@@ -230,7 +255,7 @@ class OllamaClient:
             async with self._client.stream(
                 "POST",
                 "/api/chat",
-                json=self._payload(working, model, temperature, num_predict, True),
+                json=self._payload(working, active_model, temperature, num_predict, True),
             ) as response:
                 response.raise_for_status()
                 async for line in response.aiter_lines():
